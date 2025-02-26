@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notatki w Electron.js</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Moje Notatki</h1>
+
+        <div class="controls">
+            <input type="text" id="note-input" placeholder="Dodaj notatkę..." autofocus>
+            <p id="error-message" style="color: red; display: none;">Notatka nie może być pusta!</p>
+            <button id="add-note-btn">Dodaj</button>
+            <button id="delete-selected-btn">Usuń zaznaczone</button>
+            <button id="export-notes-btn">Eksportuj Notatki</button>
+            <button id="import-notes-btn">Importuj Notatki</button>
+            <button id="toggle-theme">🌙/☀️</button>
+        </div>
+
+        <div class="filter">
+            <button data-filter="all">Wszystkie</button>
+            <button data-filter="important">Ważne</button>
+            <button data-filter="normal">Zwykłe</button>
+        </div>
+
+        <ul id="notes-list"></ul>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+
+</html>
