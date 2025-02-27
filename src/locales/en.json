@@ -1,0 +1,21 @@
+{
+  "greeting": "Hello!",
+  "welcome": "Welcome to our app!",
+  "title": "Task Management in Electron.js",
+  "header": "My Tasks",
+  "add_task_placeholder": "Add a task...",
+  "add_task_button": "Add",
+  "delete_selected_button": "Delete Selected",
+  "complete_selected_button": "Change Status",
+  "export_tasks_button": "Export Tasks",
+  "import_tasks_button": "Import Tasks",
+  "toggle_theme_button": "🌙/☀️",
+  "all_filter": "All",
+  "active_filter": "Active",
+  "completed_filter": "Completed",
+  "edit_button": "Edit",
+  "complete_button": "Complete",
+  "renew_button": "Renew",
+  "delete_button": "Delete",
+  "error_message": "Task cannot be empty!"
+}

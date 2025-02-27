@@ -4,29 +4,29 @@ const db = new sqlite3.Database("./database.sqlite");
 // Tworzenie tabeli, jeśli nie istnieje
 db.serialize(() => {
   db.run(`
-    CREATE TABLE IF NOT EXISTS notes (
+    CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       content TEXT NOT NULL,
-      important BOOLEAN DEFAULT 0
+      completed BOOLEAN DEFAULT 0
     )
   `);
 });
 
 // Funkcje obsługi bazy danych
-const getNotes = () => {
+const getTasks = () => {
   return new Promise((resolve, reject) => {
-    db.all("SELECT id, content, important FROM notes", (err, rows) => {
+    db.all("SELECT id, content, completed FROM tasks", (err, rows) => {
       if (err) reject(err);
       else resolve(rows);
     });
   });
 };
 
-const addNote = (content, important = false) => {
+const addTask = (content, completed = false) => {
   return new Promise((resolve, reject) => {
     db.run(
-      "INSERT INTO notes (content, important) VALUES (?, ?)",
-      [content, important],
+      "INSERT INTO tasks (content, completed) VALUES (?, ?)",
+      [content, completed],
       function (err) {
         if (err) reject(err);
         else resolve(this.lastID);
@@ -35,20 +35,20 @@ const addNote = (content, important = false) => {
   });
 };
 
-const deleteNote = (content) => {
+const deleteTask = (content) => {
   return new Promise((resolve, reject) => {
-    db.run("DELETE FROM notes WHERE content = ?", [content], function (err) {
+    db.run("DELETE FROM tasks WHERE content = ?", [content], function (err) {
       if (err) reject(err);
       else resolve(this.changes);
     });
   });
 };
 
-const updateNoteImportance = (content, important) => {
+const updateTaskCompletion = (content, completed) => {
   return new Promise((resolve, reject) => {
     db.run(
-      "UPDATE notes SET important = ? WHERE content = ?",
-      [important, content],
+      "UPDATE tasks SET completed = ? WHERE content = ?",
+      [completed, content],
       function (err) {
         if (err) reject(err);
         else resolve(this.changes);
@@ -59,8 +59,8 @@ const updateNoteImportance = (content, important) => {
 
 module.exports = {
   db,
-  getNotes,
-  addNote,
-  deleteNote,
-  updateNoteImportance,
+  getTasks,
+  addTask,
+  deleteTask,
+  updateTaskCompletion,
 };

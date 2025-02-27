@@ -25,7 +25,7 @@ body {
 /* Tryb ciemny */
 .dark-mode {
     background: #1e1e1e;
-    color: #ffffff;
+    color: #e0e0e0;
 }
 
 /* Stylizacja kontenera */
@@ -36,7 +36,7 @@ body {
     padding: 20px;
     text-align: center;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    background: white;
+    background: #ffffff;
     border-radius: 12px;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
     display: flex;
@@ -44,13 +44,18 @@ body {
 }
 
 .dark-mode .container {
-    background: #2b2b2b;
+    background: #2a2a2a;
 }
 
 /* Nagłówek */
 h1 {
-    font-size: 1.8rem;
-    margin-bottom: 15px;
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    color: #474747;
+}
+
+.dark-mode h1 {
+    color: #f4a261;
 }
 
 /* Stylizacja przycisków */
@@ -58,15 +63,15 @@ button {
     padding: 10px 14px;
     border: none;
     cursor: pointer;
-    background: #007BFF;
+    background: #4a90e2;
     color: white;
     border-radius: 6px;
     font-size: 1rem;
-    transition: background 0.3s, transform 0.2s;
+    transition: all 0.3s ease-in-out;
 }
 
 button:hover {
-    background: #0056b3;
+    background: #3a78c2;
     transform: scale(1.05);
 }
 
@@ -75,29 +80,28 @@ button:active {
 }
 
 button#toggle-theme {
-    background: #ff9800;
+    background: #f4a261;
 }
 
 button#toggle-theme:hover {
-    background: #e68900;
+    background: #e69350;
 }
 
 /* Stylizacja inputa */
 input {
     width: 100%;
     padding: 12px;
-    margin-bottom: 12px;
-    border: 1px solid #ccc;
+    border: 1px solid #bbb;
     border-radius: 6px;
     font-size: 1rem;
     transition: border 0.3s;
 }
 
-#note-input {
-    width: 100%;
+input:focus {
+    border-color: #4a90e2;
 }
 
-/* Lista notatek */
+/* Lista zadań */
 ul {
     list-style: none;
     padding: 0;
@@ -106,18 +110,17 @@ ul {
     overflow-y: auto;
 }
 
-/* Wygląd pojedynczej notatki */
+/* Wygląd pojedynczego zadania */
 li {
     background: #ffffff;
     border: none;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
     margin: 10px 5px;
     padding: 12px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     border-radius: 6px;
-    transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
+    transition: all 0.3s ease-in-out;
     word-wrap: break-word;
     animation: fadeIn 0.3s ease-out;
 }
@@ -127,44 +130,51 @@ li:hover {
     transform: translateY(-2px);
 }
 
-li.important {
-    background: linear-gradient(135deg, #ff9800, #ff5722);
+li.completed {
+    background: linear-gradient(135deg, #f4a261, #e76f51);
     color: white;
 }
 
 .dark-mode li {
-    background: #292929;
+    background: #313131;
     color: white;
     box-shadow: 0 2px 5px rgba(255, 255, 255, 0.1);
 }
 
-.dark-mode li.important {
-    background: linear-gradient(135deg, #ff9800, #ff5722);
+.dark-mode li.completed {
+    background: linear-gradient(135deg, #f4a261, #e76f51);
 }
 
 /* Kontener na treść i przyciski */
-.note-content {
+.task-content {
     flex: 1;
-    width: 100%;
+    text-align: center;
     word-break: break-word;
     white-space: pre-wrap;
-    margin-bottom: 10px;
+    margin: 0 10px;
 }
 
-/* Przyciski notatek */
-.note-buttons {
+/* Przyciski zadań */
+.task-buttons {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
     gap: 6px;
 }
 
-.note-buttons button {
+.task-buttons button {
     flex: 1;
     min-width: 80px;
     padding: 6px 10px;
     font-size: 14px;
     white-space: nowrap;
+}
+
+/* Stylizacja checkboxa */
+.task-checkbox {
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    cursor: pointer;
+    accent-color: #4a90e2;
 }
 
 /* Stylizacja przycisków filtra */
@@ -173,10 +183,11 @@ li.important {
     display: flex;
     justify-content: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .filter button {
-    background: #ddd;
+    background: #d8d8d8;
     color: #333;
 }
 
@@ -185,7 +196,7 @@ li.important {
 }
 
 /* Ograniczenie wysokości listy */
-#notes-list {
+#tasks-list {
     flex-grow: 1;
     min-height: 100px;
     overflow-y: auto;
@@ -194,17 +205,17 @@ li.important {
 }
 
 /* Poprawiony wygląd paska przewijania */
-#notes-list::-webkit-scrollbar {
+#tasks-list::-webkit-scrollbar {
     width: 8px;
 }
 
-#notes-list::-webkit-scrollbar-thumb {
-    background: #007BFF;
+#tasks-list::-webkit-scrollbar-thumb {
+    background: #4a90e2;
     border-radius: 4px;
 }
 
-#notes-list::-webkit-scrollbar-thumb:hover {
-    background: #0056b3;
+#tasks-list::-webkit-scrollbar-thumb:hover {
+    background: #3a78c2;
 }
 
 /* Animacja dodawania nowej notatki */
@@ -219,11 +230,11 @@ li.important {
     }
 }
 
-
 /* Responsywność */
 @media (max-width: 600px) {
     .container {
         width: 95%;
+        height: 100%;
         padding: 15px;
         padding-top: 10px;
         min-height: 100%;
@@ -235,8 +246,34 @@ li.important {
         margin-top: 5px;
     }
 
-    .note-buttons {
+    .task-buttons {
         flex-direction: column;
         gap: 5px;
     }
+}
+
+/* Nowe klasy dla rozdzielonych sekcji */
+.theme-language-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.language-select {
+    padding: 10px;
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border 0.3s;
+}
+
+.language-select:focus {
+    border-color: #4a90e2;
+}
+
+
+.controls{
+    padding-top: 10px;
 }

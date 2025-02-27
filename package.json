@@ -13,7 +13,11 @@
   "license": "ISC",
   "dependencies": {
     "cors": "^2.8.5",
+    "electron-store": "^10.0.1",
     "express": "^4.21.2",
+    "i18next": "^24.2.2",
+    "i18next-electron-fs-backend": "^3.0.3",
+    "i18next-fs-backend": "^2.6.0",
     "sqlite3": "^5.1.7"
   },
   "devDependencies": {

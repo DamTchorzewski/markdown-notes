@@ -1,11 +1,34 @@
 const { ipcRenderer } = require("electron");
+const i18next = require("i18next");
+const Backend = require("i18next-fs-backend");
+const path = require("path");
+
+// Inicjalizacja i18next do obsługi wielojęzyczności
+i18next.use(Backend).init(
+  {
+    lng: "en", // Domyślny język
+    fallbackLng: "en", // Język zapasowy
+    backend: {
+      loadPath: path.join(__dirname, "locales/{{lng}}.json"), // Ścieżka do plików tłumaczeń
+    },
+  },
+  (err, t) => {
+    if (err) {
+      console.error("Error initializing i18next:", err);
+      return;
+    }
+    updateUI(t);
+  }
+);
 
 document.addEventListener("DOMContentLoaded", () => {
-  const noteInput = document.getElementById("note-input");
-  const addNoteBtn = document.getElementById("add-note-btn");
-  const notesList = document.getElementById("notes-list");
+  const taskInput = document.getElementById("task-input");
+  const addTaskBtn = document.getElementById("add-task-btn");
+  const tasksList = document.getElementById("tasks-list");
   const toggleThemeBtn = document.getElementById("toggle-theme");
   const deleteSelectedBtn = document.getElementById("delete-selected-btn");
+  const completeSelectedBtn = document.getElementById("complete-selected-btn");
+  const languageSelect = document.getElementById("language-select");
 
   // 🌗 Tryb ciemny/jasny
   toggleThemeBtn.addEventListener("click", () => {
@@ -22,167 +45,168 @@ document.addEventListener("DOMContentLoaded", () => {
   // Pobieramy element komunikatu o błędzie
   const errorMessage = document.getElementById("error-message");
 
-  // 📝 Dodawanie nowej notatki
-  addNoteBtn.addEventListener("click", () => {
-    const noteText = noteInput.value.trim();
-    if (noteText === "") {
-      errorMessage.style.display = "block"; // Pokazujemy komunikat
-      noteInput.focus(); // Przywracamy fokus
+  // 📝 Dodawanie nowego zadania
+  addTaskBtn.addEventListener("click", () => {
+    const taskText = taskInput.value.trim();
+    if (taskText === "") {
+      errorMessage.style.display = "block";
+      taskInput.focus();
       return;
     }
 
-    errorMessage.style.display = "none"; // Ukrywamy komunikat, jeśli wszystko OK
-    addNoteToDB(noteText);
-    noteInput.value = "";
-    noteInput.focus(); // Zapewniamy płynne dodawanie kolejnych notatek
+    errorMessage.style.display = "none";
+    addTaskToDB(taskText);
+    taskInput.value = "";
+    taskInput.focus();
   });
 
   // ⏎ Obsługa klawisza Enter
-  noteInput.addEventListener("keypress", (e) => {
+  taskInput.addEventListener("keypress", (e) => {
     if (e.key === "Enter") {
-      addNoteBtn.click();
+      addTaskBtn.click();
     }
   });
 
   // Ukrywanie błędu po wpisaniu czegokolwiek w input
-  noteInput.addEventListener("input", () => {
-    if (noteInput.value.trim() !== "") {
+  taskInput.addEventListener("input", () => {
+    if (taskInput.value.trim() !== "") {
       errorMessage.style.display = "none";
     }
   });
 
-  // 🗑️ Usuwanie zaznaczonych notatek
+  // 🗑️ Usuwanie zaznaczonych zadań
   deleteSelectedBtn.addEventListener("click", () => {
-    const selectedNotes = document.querySelectorAll(".note-checkbox:checked");
-    selectedNotes.forEach((checkbox) => {
-      const noteText = checkbox.parentElement
-        .querySelector(".note-content")
-        .textContent.trim();
-      deleteNoteFromDB(noteText);
+    const selectedTasks = document.querySelectorAll(".task-checkbox:checked");
+    selectedTasks.forEach((checkbox) => {
+      const taskText = checkbox.parentElement.querySelector(".task-content").textContent.trim();
+      deleteTaskFromDB(taskText);
     });
   });
 
-  // 📌 Funkcja dodająca notatkę do UI
-  function addNoteToUI(text, isImportant = false) {
-    const li = document.createElement("li");
+  // ✅ Zmiana statusu zaznaczonych zadań
+  completeSelectedBtn.addEventListener("click", () => {
+    const selectedTasks = document.querySelectorAll(".task-checkbox:checked");
+    selectedTasks.forEach((checkbox) => {
+      const taskText = checkbox.parentElement.querySelector(".task-content").textContent.trim();
+      const isCompleted = checkbox.parentElement.classList.contains("completed");
+      updateTaskCompletion(taskText, !isCompleted);
+    });
+  });
 
+  // 📌 Funkcja dodająca zadanie do interfejsu użytkownika
+  function addTaskToUI(text, isCompleted = false) {
+    const li = document.createElement("li");
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.classList.add("note-checkbox");
+    checkbox.classList.add("task-checkbox");
 
-    const noteContent = document.createElement("div");
-    noteContent.classList.add("note-content");
-    noteContent.textContent = text;
+    const taskContent = document.createElement("div");
+    taskContent.classList.add("task-content");
+    taskContent.textContent = text;
 
-    const importantBtn = document.createElement("button");
-    importantBtn.textContent = "⭐";
-    importantBtn.addEventListener("click", () => {
-      li.classList.toggle("important");
-      updateNoteImportance(text, li.classList.contains("important"));
+    const markCompletedBtn = document.createElement("button");
+    markCompletedBtn.textContent = isCompleted ? "Renew" : "Complete";
+    markCompletedBtn.classList.add("mark-completed-btn");
+    markCompletedBtn.addEventListener("click", () => {
+      const newCompletedStatus = !li.classList.contains("completed");
+      li.classList.toggle("completed");
+      markCompletedBtn.textContent = newCompletedStatus ? "Renew" : "Complete";
+      updateTaskCompletion(text, newCompletedStatus);
     });
 
     const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "❌";
+    deleteBtn.textContent = "Delete";
     deleteBtn.addEventListener("click", () => {
-      deleteNoteFromDB(text);
+      deleteTaskFromDB(text);
     });
 
-    const noteButtons = document.createElement("div");
-    noteButtons.classList.add("note-buttons");
-    noteButtons.appendChild(importantBtn);
-    noteButtons.appendChild(deleteBtn);
+    const taskButtons = document.createElement("div");
+    taskButtons.classList.add("task-buttons");
+    taskButtons.appendChild(markCompletedBtn);
+    taskButtons.appendChild(deleteBtn);
 
     li.appendChild(checkbox);
-    li.appendChild(noteContent);
-    li.appendChild(noteButtons);
+    li.appendChild(taskContent);
+    li.appendChild(taskButtons);
 
-    if (isImportant) li.classList.add("important");
-    li.addEventListener("click", () => {
-      document
-        .querySelectorAll("li")
-        .forEach((note) => note.classList.remove("selected"));
-      li.classList.add("selected");
-    });
+    if (isCompleted) li.classList.add("completed");
 
-    notesList.appendChild(li);
+    tasksList.appendChild(li);
   }
 
-  // 💾 Funkcje obsługi bazy danych
-  function addNoteToDB(text) {
-    ipcRenderer.send("save-note", { text, isImportant: false });
+  // 💾 Obsługa bazy danych
+  function addTaskToDB(text) {
+    ipcRenderer.send("save-task", { text, isCompleted: false });
   }
 
-  function deleteNoteFromDB(text) {
-    ipcRenderer.send("delete-note", text);
+  function deleteTaskFromDB(text) {
+    ipcRenderer.send("delete-task", text);
   }
 
-  function updateNoteImportance(text, isImportant) {
-    ipcRenderer.send("update-note-importance", { text, isImportant });
+  function updateTaskCompletion(text, isCompleted) {
+    ipcRenderer.send("update-task-completion", { text, isCompleted });
   }
 
-  function loadNotesFromDB() {
-    ipcRenderer.invoke("get-notes").then((notes) => {
-      notesList.innerHTML = ""; // 🔥 Wyczyść listę przed dodaniem notatek
-      notes.forEach((note) => addNoteToUI(note.content, note.important));
+  function loadTasksFromDB() {
+    ipcRenderer.invoke("get-tasks").then((tasks) => {
+      tasksList.innerHTML = "";
+      tasks.forEach((task) => addTaskToUI(task.content, task.completed));
     });
   }
 
-  ipcRenderer.on("note-saved", loadNotesFromDB);
-  ipcRenderer.on("note-deleted", loadNotesFromDB);
-  ipcRenderer.on("note-updated", loadNotesFromDB);
+  ipcRenderer.on("task-saved", loadTasksFromDB);
+  ipcRenderer.on("task-deleted", loadTasksFromDB);
+  ipcRenderer.on("task-updated", loadTasksFromDB);
 
-  // 🔄 Wczytaj notatki na start
-  loadNotesFromDB();
+  loadTasksFromDB();
 
   document.querySelectorAll(".filter button").forEach((button) => {
     button.addEventListener("click", () => {
       const filter = button.getAttribute("data-filter");
-      filterNotes(filter);
+      filterTasks(filter);
     });
   });
 
-  function filterNotes(filter) {
-    const notes = document.querySelectorAll("#notes-list li");
-    notes.forEach((note) => {
+  function filterTasks(filter) {
+    const tasks = document.querySelectorAll("#tasks-list li");
+    tasks.forEach((task) => {
       switch (filter) {
         case "all":
-          note.style.display = "";
+          task.style.display = "";
           break;
-        case "important":
-          note.style.display = note.classList.contains("important")
-            ? ""
-            : "none";
+        case "active":
+          task.style.display = task.classList.contains("completed") ? "none" : "";
           break;
-        case "normal":
-          note.style.display = note.classList.contains("important")
-            ? "none"
-            : "";
+        case "completed":
+          task.style.display = task.classList.contains("completed") ? "" : "none";
           break;
       }
     });
   }
 
-  // Przeciąganie i upuszczanie notatek
-  notesList.addEventListener("dragstart", (event) => {
+
+
+  // Przeciąganie i upuszczanie zadań
+  tasksList.addEventListener("dragstart", (event) => {
     if (event.target.tagName === "LI") {
       event.target.classList.add("dragging");
     }
   });
 
-  notesList.addEventListener("dragend", (event) => {
+  tasksList.addEventListener("dragend", (event) => {
     if (event.target.tagName === "LI") {
       event.target.classList.remove("dragging");
     }
   });
 
-  notesList.addEventListener("dragover", (event) => {
+  tasksList.addEventListener("dragover", (event) => {
     event.preventDefault();
-    const draggingNote = document.querySelector(".dragging");
-    const afterElement = getDragAfterElement(notesList, event.clientY);
+    const draggingTask = document.querySelector(".dragging");
+    const afterElement = getDragAfterElement(tasksList, event.clientY);
     if (afterElement == null) {
-      notesList.appendChild(draggingNote);
+      tasksList.appendChild(draggingTask);
     } else {
-      notesList.insertBefore(draggingNote, afterElement);
+      tasksList.insertBefore(draggingTask, afterElement);
     }
   });
 
@@ -206,11 +230,53 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Dodajmy obsługę kliknięcia dla istniejących przycisków
-  document.getElementById("export-notes-btn").addEventListener("click", () => {
-    ipcRenderer.invoke("export-notes");
+  document.getElementById("export-tasks-btn").addEventListener("click", () => {
+    ipcRenderer.invoke("export-tasks");
   });
 
-  document.getElementById("import-notes-btn").addEventListener("click", () => {
-    ipcRenderer.invoke("import-notes");
+  document.getElementById("import-tasks-btn").addEventListener("click", () => {
+    ipcRenderer.invoke("import-tasks");
   });
+
+  // Zmiana języka
+  languageSelect.addEventListener("change", (event) => {
+    const selectedLanguage = event.target.value;
+    ipcRenderer.send("change-language", selectedLanguage);
+  });
+
+  ipcRenderer.on("language-changed", (event, lng) => {
+    i18next.changeLanguage(lng, (err, t) => {
+      if (err) {
+        console.error("Błąd podczas zmiany języka:", err);
+        return;
+      }
+      updateUI(t);
+    });
+  });
+
+  function updateUI(t) {
+    document.getElementById("header").textContent = t("header");
+    document.title = t("title");
+    taskInput.placeholder = t("add_task_placeholder");
+    addTaskBtn.textContent = t("add_task_button");
+    deleteSelectedBtn.textContent = t("delete_selected_button");
+    completeSelectedBtn.textContent = t("complete_selected_button");
+    document.getElementById("export-tasks-btn").textContent = t("export_tasks_button");
+    document.getElementById("import-tasks-btn").textContent = t("import_tasks_button");
+    toggleThemeBtn.textContent = t("toggle_theme_button");
+    document.querySelector("[data-filter='all']").textContent = t("all_filter");
+    document.querySelector("[data-filter='active']").textContent = t("active_filter");
+    document.querySelector("[data-filter='completed']").textContent = t("completed_filter");
+    errorMessage.textContent = t("error_message");
+
+    document.querySelectorAll(".task-buttons .mark-completed-btn").forEach((button) => {
+      const taskItem = button.closest("li");
+      const isCompleted = taskItem.classList.contains("completed");
+      button.textContent = isCompleted ? t("renew_button") : t("complete_button");
+    });
+
+    document.querySelectorAll(".task-buttons button:last-child").forEach((button) => {
+      button.textContent = t("delete_button");
+    });
+  }
 });
