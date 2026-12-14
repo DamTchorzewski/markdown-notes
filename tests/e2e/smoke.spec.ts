@@ -1,0 +1,22 @@
+import { expect, test } from "@playwright/test";
+
+import { blockExternalRequests, trackErrors } from "./helpers";
+
+test("the welcome screen shows the app and its version", async ({ page }) => {
+  const errors = trackErrors(page);
+  const network = blockExternalRequests(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Markdown Notes" })).toBeVisible();
+  await expect(page.getByText("Version 0.1.0")).toBeVisible();
+  errors.check();
+  network.check();
+});
+
+test("the language switch changes the UI and is remembered", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Language").selectOption("pl");
+  await expect(page.getByText("Wersja 0.1.0")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+  await page.reload();
+  await expect(page.getByLabel("Język")).toHaveValue("pl");
+});
