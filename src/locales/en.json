@@ -126,7 +126,8 @@
     "noBacklinks": "No note links here yet.",
     "mentions_one": "{{count}} mention without a link",
     "mentions_other": "{{count}} mentions without a link",
-    "noMentions": "No other mentions."
+    "noMentions": "No other mentions.",
+    "properties": "Properties"
   },
   "palette": {
     "label": "Go to a note or run a command",
@@ -220,7 +221,11 @@
     "title": "Earlier versions of {{title}}",
     "empty": "No earlier versions yet. They are kept while you edit, at most one every 5 minutes.",
     "restore": "Bring this version back",
-    "restored": "The earlier version is back. The one before it is kept in the history."
+    "restored": "The earlier version is back. The one before it is kept in the history.",
+    "diffLabel": "Changes from this version to now",
+    "showDiff": "Show what changed since then",
+    "added": "added:",
+    "removed": "removed:"
   },
   "templates": {
     "newNote": "New note from a template",

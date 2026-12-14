@@ -5,7 +5,7 @@ import { languages } from "@codemirror/language-data";
 import { HighlightStyle, syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
-import { EditorView, drawSelection, keymap, placeholder } from "@codemirror/view";
+import { EditorView, drawSelection, highlightActiveLine, keymap, placeholder } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -202,6 +202,7 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
         extensions: [
           history(),
           drawSelection(),
+          highlightActiveLine(),
           EditorView.lineWrapping,
           search({ top: true }),
           highlightSelectionMatches(),
