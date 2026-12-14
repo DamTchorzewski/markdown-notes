@@ -12,8 +12,8 @@ the files ([ADR 0002](0002-plain-markdown-files-as-source-of-truth.md)): it may 
 
 - **rusqlite** with the `bundled` feature (SQLite compiled in, FTS5 enabled), one connection owned by the core behind
   a mutex; WAL mode.
-- Tables: `notes` (path, title, mtime, size, hash), `notes_fts` (FTS5, `title` and `body`, `unicode61
-  remove_diacritics 2` so `zolw` finds `żółw`), `links` (source, target, kind, line), `tags` (note, tag),
+- Tables: `notes` (path, title, mtime, size, hash), `notes_fts` (FTS5 over `title` and `body`, tokenizer
+  `unicode61 remove_diacritics 2` so `zolw` finds `żółw`), `links` (source, target, kind, line), `tags` (note, tag),
   `headings`; a `meta` row with the schema version. A schema change bumps the version and rebuilds the index.
 - The index file lives in the OS cache folder, one per vault (named by a hash of the canonical vault path).
 - On open: compare `mtime` and `size` (then the hash) of every file with the index and reindex only what changed.
