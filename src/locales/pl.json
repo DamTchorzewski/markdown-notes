@@ -4,9 +4,45 @@
     "tagline": "Twoje notatki jako zwykłe pliki Markdown, w folderze, który należy do Ciebie."
   },
   "welcome": {
-    "openVault": "Otwórz folder jako sejf notatek",
-    "comingSoon": "Otwieranie sejfów pojawi się w następnym etapie.",
+    "openVault": "Otwórz folder z notatkami",
+    "recent": "Ostatnio otwierane",
+    "forget": "Usuń {{path}} z listy",
     "version": "Wersja {{version}}"
+  },
+  "vault": {
+    "close": "Zamknij folder",
+    "pickNote": "Wybierz notatkę po lewej albo zacznij nową."
+  },
+  "tree": {
+    "label": "Notatki i foldery",
+    "newNote": "Nowa notatka",
+    "newFolder": "Nowy folder",
+    "newFolderName": "Nazwa nowego folderu",
+    "newName": "Nowa nazwa dla {{name}}",
+    "rename": "Zmień nazwę {{name}}",
+    "trash": "Przenieś {{name}} do kosza",
+    "trashed": "{{name}} trafia do folderu .trash w Twoich notatkach.",
+    "empty": "Nie ma tu jeszcze żadnej notatki."
+  },
+  "editor": {
+    "label": "Treść notatki {{title}}",
+    "loading": "Otwieram…",
+    "saved": "Zapisano",
+    "saving": "Zapisuję…",
+    "dirty": "Niezapisane zmiany",
+    "error": "Nie zapisano"
+  },
+  "errors": {
+    "notFound": "Tego już tu nie ma: {{detail}}",
+    "outsideVault": "To miejsce jest poza folderem z notatkami.",
+    "invalidName": "Tej nazwy nie można użyć. Unikaj / \\ : * ? \" < > | i kropki na początku lub końcu.",
+    "alreadyExists": "Coś o tej nazwie już tu jest.",
+    "notAFolder": "To nie jest folder.",
+    "notANote": "Otworzyć można tylko notatki Markdown (.md).",
+    "intoItself": "Folderu nie da się przenieść do niego samego.",
+    "io": "Dysk na to nie pozwolił: {{detail}}",
+    "settings": "Nie udało się odczytać ustawień; użyto domyślnych.",
+    "unknown": "Coś poszło nie tak: {{detail}}"
   },
   "settings": {
     "language": "Język"

@@ -5,8 +5,44 @@
   },
   "welcome": {
     "openVault": "Open a folder as a vault",
-    "comingSoon": "Opening vaults arrives in the next milestone.",
+    "recent": "Recent vaults",
+    "forget": "Remove {{path}} from the list",
     "version": "Version {{version}}"
+  },
+  "vault": {
+    "close": "Close vault",
+    "pickNote": "Pick a note on the left or start a new one."
+  },
+  "tree": {
+    "label": "Notes and folders",
+    "newNote": "New note",
+    "newFolder": "New folder",
+    "newFolderName": "Name of the new folder",
+    "newName": "New name for {{name}}",
+    "rename": "Rename {{name}}",
+    "trash": "Move {{name}} to the trash",
+    "trashed": "{{name}} was moved to the .trash folder of the vault.",
+    "empty": "This vault has no notes yet."
+  },
+  "editor": {
+    "label": "Text of {{title}}",
+    "loading": "Opening…",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "dirty": "Unsaved changes",
+    "error": "Not saved"
+  },
+  "errors": {
+    "notFound": "It is not there any more: {{detail}}",
+    "outsideVault": "That place is outside the vault.",
+    "invalidName": "This name cannot be used. Avoid / \\ : * ? \" < > | and a dot at the start or end.",
+    "alreadyExists": "Something with this name is already there.",
+    "notAFolder": "That is not a folder.",
+    "notANote": "Only Markdown notes (.md) open here.",
+    "intoItself": "A folder cannot be moved into itself.",
+    "io": "The disk refused it: {{detail}}",
+    "settings": "The settings file could not be read; defaults are used.",
+    "unknown": "Something went wrong: {{detail}}"
   },
   "settings": {
     "language": "Language"

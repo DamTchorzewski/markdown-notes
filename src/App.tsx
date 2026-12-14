@@ -1,44 +1,89 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { LANGUAGES, saveLanguage, type Language } from "./i18n";
-import { appInfo, type AppInfo } from "./lib/ipc";
+import { Welcome } from "./components/Welcome";
+import { Workspace } from "./components/Workspace";
+import { describeError } from "./lib/errors";
+import {
+  appInfo,
+  chooseVaultFolder,
+  closeVault,
+  forgetVault,
+  getSettings,
+  openVault,
+  type AppInfo,
+  type VaultInfo,
+} from "./lib/ipc";
 
 export function App() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [info, setInfo] = useState<AppInfo | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [vault, setVault] = useState<VaultInfo | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  const open = async (path: string) => {
+    setError(null);
+    try {
+      setVault(await openVault(path));
+    } catch (e) {
+      setError(describeError(t, e));
+      setRecent((await getSettings()).recentVaults);
+    }
+  };
 
   useEffect(() => {
-    void appInfo().then(setInfo);
+    void (async () => {
+      setInfo(await appInfo());
+      const settings = await getSettings();
+      setRecent(settings.recentVaults);
+      if (settings.lastVault) {
+        try {
+          setVault(await openVault(settings.lastVault));
+        } catch {
+          setRecent((await getSettings()).recentVaults);
+        }
+      }
+      setReady(true);
+    })();
   }, []);
 
+  if (!ready) return null;
+
+  if (vault) {
+    return (
+      <Workspace
+        key={vault.path}
+        vault={vault}
+        onClose={() => {
+          void (async () => {
+            await closeVault();
+            setVault(null);
+            setRecent((await getSettings()).recentVaults);
+          })();
+        }}
+      />
+    );
+  }
+
   return (
-    <main className="welcome">
-      <img src="/favicon.svg" alt="" width={72} height={72} />
-      <h1>{t("app.name")}</h1>
-      <p className="tagline">{t("app.tagline")}</p>
-      <button type="button" disabled aria-describedby="coming-soon">
-        {t("welcome.openVault")}
-      </button>
-      <p id="coming-soon" className="muted">
-        {t("welcome.comingSoon")}
-      </p>
-      <label className="language">
-        {t("settings.language")}
-        <select
-          value={i18n.language}
-          onChange={(event) => {
-            saveLanguage(event.target.value as Language);
-          }}
-        >
-          {LANGUAGES.map((language) => (
-            <option key={language} value={language}>
-              {language === "pl" ? "Polski" : "English"}
-            </option>
-          ))}
-        </select>
-      </label>
-      {info && <p className="muted">{t("welcome.version", { version: info.version })}</p>}
-    </main>
+    <Welcome
+      info={info}
+      recent={recent}
+      error={error}
+      onChoose={() => {
+        void (async () => {
+          const path = await chooseVaultFolder();
+          if (path) await open(path);
+        })();
+      }}
+      onOpen={(path) => void open(path)}
+      onForget={(path) => {
+        void forgetVault(path).then((settings) => {
+          setRecent(settings.recentVaults);
+        });
+      }}
+    />
   );
 }
