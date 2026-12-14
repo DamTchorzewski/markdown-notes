@@ -370,6 +370,27 @@ export function createFakeBackend() {
       requireVault();
       return notes().length;
     },
+    read_attachment: () => null,
+    list_templates: (): string[] => {
+      requireVault();
+      return notes()
+        .map(([path]) => path)
+        .filter((path) => path.startsWith("Templates/"));
+    },
+    apply_template: ({
+      template,
+      title,
+      now,
+    }: {
+      template: string;
+      title: string;
+      now: { date: string; time: string };
+    }) => {
+      requireVault();
+      const text = entries.get(template);
+      if (typeof text !== "string") return fail("notFound", template);
+      return text.replaceAll("{{title}}", title).replaceAll("{{date}}", now.date).replaceAll("{{time}}", now.time);
+    },
   };
 }
 
