@@ -5,6 +5,7 @@
 
 mod commands;
 mod state;
+mod watcher;
 
 use tauri::Manager;
 
@@ -19,7 +20,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
-            app.manage(state::AppState::new(config_dir.join("settings.json")));
+            let cache_dir = app.path().app_cache_dir()?;
+            app.manage(state::AppState::new(config_dir.join("settings.json"), cache_dir));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -37,6 +39,15 @@ pub fn run() {
             commands::rename_entry,
             commands::move_entry,
             commands::trash_entry,
+            commands::search,
+            commands::list_notes,
+            commands::resolve_link,
+            commands::backlinks,
+            commands::unlinked_mentions,
+            commands::list_tags,
+            commands::note_headings,
+            commands::link_graph,
+            commands::rebuild_index,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Markdown Notes");
