@@ -22,6 +22,26 @@ How Markdown Notes is built and why. The decisions behind it are the ADRs in [ad
 
 The split keeps `vault-core` testable with `cargo test` on any OS, without a display or a web view.
 
+## Commands
+
+| Command               | Does                                                                         |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `app_info`            | name and versions for the About box                                          |
+| `get_settings`        | recent vaults and the last one                                               |
+| `choose_vault_folder` | the system folder picker, shown from Rust (the web view has no dialog right) |
+| `open_vault`          | opens a folder as the vault and remembers it; `close_vault`, `forget_vault`  |
+| `vault_tree`          | the whole tree (folders, notes, other files), hidden entries left out        |
+| `read_note`           | the text of a `.md` note                                                     |
+| `write_note`          | saves a note atomically (hidden temporary file + rename)                     |
+| `create_note`         | a new empty note, `Untitled` / `Untitled 1` … or a given title               |
+| `create_folder`       | a new folder                                                                 |
+| `rename_entry`        | renames in place; a note keeps its `.md`                                     |
+| `move_entry`          | moves into another folder (never into itself)                                |
+| `trash_entry`         | moves to the vault's `.trash` folder, never a permanent delete               |
+
+Errors reach the UI as `{ kind, message }` (`VaultError` in `crates/vault-core/src/error.rs`); the UI shows a
+translated sentence for each `kind` (`errors.*` in `src/locales`).
+
 ## Principles
 
 - **Files are the truth** ([ADR 0002](adr/0002-plain-markdown-files-as-source-of-truth.md)). Every write is atomic
@@ -36,8 +56,8 @@ The split keeps `vault-core` testable with `cargo test` on any OS, without a dis
 
 | What                    | Where                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------- |
-| Notes and attachments   | the vault folder the user picks                                                  |
-| Settings, recent vaults | the OS app-config folder of `pl.damreboot.markdown-notes` (M1)                   |
+| Notes and attachments   | the vault folder the user picks; deleted entries go to its `.trash` folder       |
+| Settings, recent vaults | `settings.json` in the OS app-config folder of `pl.damreboot.markdown-notes`     |
 | Search index            | the OS cache folder, one SQLite file per vault, named by a hash of its path (M2) |
 | UI language             | the web view's local storage (`markdown-notes.language`)                         |
 
