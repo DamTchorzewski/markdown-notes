@@ -2,6 +2,15 @@
 //!
 //! Everything that touches the vault lives here so it can be tested on any OS without a window.
 
+mod error;
+pub mod names;
+pub mod settings;
+mod vault;
+
+pub use error::{Result, VaultError};
+pub use settings::Settings;
+pub use vault::{EntryKind, TRASH_FOLDER, TreeNode, UNTITLED, Vault};
+
 /// The version of this crate, shown in the app's About box next to the app version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
