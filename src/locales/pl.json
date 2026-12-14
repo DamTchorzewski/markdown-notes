@@ -140,7 +140,8 @@
     "mentions_few": "{{count}} wzmianki bez linku",
     "mentions_many": "{{count}} wzmianek bez linku",
     "mentions_other": "{{count}} wzmianki bez linku",
-    "noMentions": "Brak innych wzmianek."
+    "noMentions": "Brak innych wzmianek.",
+    "properties": "Właściwości"
   },
   "palette": {
     "label": "Przejdź do notatki lub wykonaj polecenie",
@@ -244,7 +245,11 @@
     "title": "Wcześniejsze wersje: {{title}}",
     "empty": "Nie ma jeszcze wcześniejszych wersji. Powstają w trakcie pisania, najwyżej jedna na 5 minut.",
     "restore": "Przywróć tę wersję",
-    "restored": "Przywrócono wcześniejszą wersję. Poprzednia zostaje w historii."
+    "restored": "Przywrócono wcześniejszą wersję. Poprzednia zostaje w historii.",
+    "diffLabel": "Zmiany od tej wersji do teraz",
+    "showDiff": "Pokaż, co się od tego czasu zmieniło",
+    "added": "dodano:",
+    "removed": "usunięto:"
   },
   "templates": {
     "newNote": "Nowa notatka z szablonu",

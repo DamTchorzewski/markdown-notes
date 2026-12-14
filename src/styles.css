@@ -1073,3 +1073,71 @@ button.danger {
     padding: 0;
   }
 }
+
+/* Focus mode: the line being written stands out, the rest steps back */
+
+.cm-host .cm-activeLine {
+  background: transparent;
+}
+
+.workspace.focus .cm-host .cm-line {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+.workspace.focus .cm-host .cm-line.cm-activeLine {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace.focus .cm-host .cm-line {
+    transition: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.diff-added {
+  background: color-mix(in srgb, #2da44e 18%, transparent);
+}
+
+.diff-removed {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  text-decoration: line-through;
+}
+
+.modal label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.properties {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.properties div {
+  display: grid;
+  grid-template-columns: minmax(4rem, auto) 1fr;
+  gap: 0.5rem;
+}
+
+.properties dt {
+  color: var(--muted);
+}
+
+.properties dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

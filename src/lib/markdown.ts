@@ -65,6 +65,29 @@ function frontMatterList(yaml: string, key: string): string[] {
 
 const unquote = (s: string) => s.trim().replace(/^["']|["']$/g, "");
 
+/** The top-level keys of the front matter with their values as text (lists joined with ", "), for display only. */
+export function frontMatterProperties(text: string): { key: string; value: string }[] {
+  const { yaml } = splitFrontMatter(text);
+  if (yaml === null) return [];
+  const out: { key: string; value: string }[] = [];
+  for (const raw of yaml.split(/\r?\n/)) {
+    const item = /^\s+-\s+(.*)$/.exec(raw);
+    const last = out[out.length - 1];
+    if (item && last) {
+      last.value = last.value ? `${last.value}, ${unquote(item[1] ?? "")}` : unquote(item[1] ?? "");
+      continue;
+    }
+    const pair = /^([^\s#][^:]*):\s*(.*)$/.exec(raw);
+    if (!pair) continue;
+    const value = (pair[2] ?? "").replace(/^\[(.*)\]$/, "$1");
+    out.push({
+      key: (pair[1] ?? "").trim(),
+      value: value.split(",").map(unquote).filter(Boolean).join(", "),
+    });
+  }
+  return out;
+}
+
 export function parseLinks(text: string): ParsedLink[] {
   const links: ParsedLink[] = [];
   for (const [line, content] of proseLines(text)) {

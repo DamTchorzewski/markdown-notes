@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { linkKey, parseAliases, parseHeadings, parseLinks, parseTags, splitFrontMatter, textStats } from "./markdown";
+import {
+  frontMatterProperties,
+  linkKey,
+  parseAliases,
+  parseHeadings,
+  parseLinks,
+  parseTags,
+  splitFrontMatter,
+  textStats,
+} from "./markdown";
 
 describe("markdown", () => {
   it("finds wiki links outside code", () => {
@@ -27,5 +36,20 @@ describe("markdown", () => {
     expect(textStats("---\ntags: x\n---\nZażółć gęślą jaźń")).toEqual({ words: 3, characters: 15, readingMinutes: 1 });
     expect(textStats("").readingMinutes).toBe(0);
     expect(linkKey("./Notes/Plan.MD")).toBe("notes/plan");
+  });
+});
+
+describe("frontMatterProperties", () => {
+  it("reads scalars, inline lists and block lists", () => {
+    const text = "---\ntitle: Plan\ntags: [work, 'urgent']\naliases:\n  - Roadmap\n  - Goals\n---\n# Plan\n";
+    expect(frontMatterProperties(text)).toEqual([
+      { key: "title", value: "Plan" },
+      { key: "tags", value: "work, urgent" },
+      { key: "aliases", value: "Roadmap, Goals" },
+    ]);
+  });
+
+  it("is empty without front matter", () => {
+    expect(frontMatterProperties("# Just text")).toEqual([]);
   });
 });

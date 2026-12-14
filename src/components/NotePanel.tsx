@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { backlinks, noteHeadings, unlinkedMentions, type Backlink, type Heading } from "../lib/ipc";
+import { backlinks, noteHeadings, readNote, unlinkedMentions, type Backlink, type Heading } from "../lib/ipc";
+import { frontMatterProperties } from "../lib/markdown";
 
 interface Props {
   path: string;
@@ -16,6 +17,7 @@ interface Data {
   links: Backlink[];
   mentions: Backlink[];
   outline: Heading[];
+  properties: { key: string; value: string }[];
 }
 
 function LinkList({ items, onOpen }: { items: Backlink[]; onOpen: Props["onOpen"] }) {
@@ -46,9 +48,12 @@ export function NotePanel({ path, revision, onOpen, onJump, onError }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([backlinks(path), unlinkedMentions(path), noteHeadings(path)]).then(([links, mentions, outline]) => {
-      if (!cancelled) setData({ path, links, mentions, outline });
-    }, onError);
+    Promise.all([backlinks(path), unlinkedMentions(path), noteHeadings(path), readNote(path)]).then(
+      ([links, mentions, outline, text]) => {
+        if (!cancelled) setData({ path, links, mentions, outline, properties: frontMatterProperties(text) });
+      },
+      onError,
+    );
     return () => {
       cancelled = true;
     };
@@ -58,6 +63,19 @@ export function NotePanel({ path, revision, onOpen, onJump, onError }: Props) {
   const top = Math.min(...data.outline.map((h) => h.level));
   return (
     <aside className="note-panel" aria-label={t("panel.label")}>
+      {data.properties.length > 0 && (
+        <section aria-labelledby="properties-title">
+          <h2 id="properties-title">{t("panel.properties")}</h2>
+          <dl className="properties">
+            {data.properties.map((p) => (
+              <div key={p.key}>
+                <dt>{p.key}</dt>
+                <dd>{p.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <section aria-labelledby="outline-title">
         <h2 id="outline-title">{t("panel.outline")}</h2>
         {data.outline.length === 0 ? (

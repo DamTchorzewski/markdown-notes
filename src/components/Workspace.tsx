@@ -283,6 +283,10 @@ export function Workspace({ vault, onClose }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {
+        setFocus(false);
+        return;
+      }
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (key === "n" && !event.shiftKey) {
@@ -298,6 +302,10 @@ export function Workspace({ vault, onClose }: Props) {
       } else if (key === "p") {
         event.preventDefault();
         setPalette(event.shiftKey ? "commands" : "notes");
+      } else if (key === "k" && !event.shiftKey && !event.defaultPrevented) {
+        // With a selection the editor made it a link (and prevented the default); otherwise the palette opens.
+        event.preventDefault();
+        setPalette("commands");
       } else if (key === "o" && !event.shiftKey) {
         event.preventDefault();
         setPalette("notes");
