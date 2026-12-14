@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { describeError } from "../lib/errors";
@@ -8,6 +9,7 @@ import {
   moveEntry,
   renameEntry,
   trashEntry,
+  VAULT_CHANGED,
   vaultTree,
   type TreeNode,
   type VaultInfo,
@@ -16,6 +18,15 @@ import { isWithin, nameOf, parentOf, rebase } from "../lib/paths";
 import { FileTree } from "./FileTree";
 import { LanguageSelect } from "./LanguageSelect";
 import { NoteEditor } from "./NoteEditor";
+import { NotePanel } from "./NotePanel";
+import { SearchPanel } from "./SearchPanel";
+import { TagPane } from "./TagPane";
+
+type SideView = "files" | "search" | "tags";
+
+function folderPaths(node: TreeNode): string[] {
+  return (node.children ?? []).filter((c) => c.kind === "folder").flatMap((c) => [c.path, ...folderPaths(c)]);
+}
 
 interface Props {
   vault: VaultInfo;
@@ -28,6 +39,17 @@ export function Workspace({ vault, onClose }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [newFolderIn, setNewFolderIn] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [view, setView] = useState<SideView>("files");
+  const [query, setQuery] = useState({ text: "", n: 0 });
+  /** Bumped after every change, so the panels read the index again. */
+  const [revision, setRevision] = useState(0);
+  /** Bumped when the open note changed on disk outside the app. */
+  const [outside, setOutside] = useState(0);
+  const [jump, setJump] = useState<{ line: number; n: number } | null>(null);
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   const showError = useCallback(
     (error: unknown) => {
@@ -39,10 +61,30 @@ export function Workspace({ vault, onClose }: Props) {
   const refresh = useCallback(async () => {
     try {
       setTree(await vaultTree());
+      setRevision((n) => n + 1);
     } catch (error) {
       showError(error);
     }
   }, [showError]);
+
+  useEffect(() => {
+    const stop = listen<string[]>(VAULT_CHANGED, (event) => {
+      void refresh();
+      if (openRef.current && event.payload.includes(openRef.current)) setOutside((n) => n + 1);
+    });
+    return () => {
+      void stop.then((unlisten) => {
+        unlisten();
+      });
+    };
+  }, [refresh]);
+
+  const folders = useMemo(() => (tree ? folderPaths(tree) : []), [tree]);
+
+  const openAt = useCallback((path: string, line?: number) => {
+    setOpen(path);
+    setJump(line ? { line, n: Date.now() } : null);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,9 +116,14 @@ export function Workspace({ vault, onClose }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "n") {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "n" && !event.shiftKey) {
         event.preventDefault();
         document.getElementById("new-note")?.click();
+      } else if (key === "f" && event.shiftKey) {
+        event.preventDefault();
+        setView("search");
       }
     };
     window.addEventListener("keydown", onKey);
@@ -107,7 +154,43 @@ export function Workspace({ vault, onClose }: Props) {
             {t("tree.newFolder")}
           </button>
         </div>
-        {tree && (
+        <div className="side-tabs" role="tablist" aria-label={t("side.label")}>
+          {(["files", "search", "tags"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              className={view === v ? "active" : ""}
+              onClick={() => {
+                setView(v);
+              }}
+            >
+              {t(`side.${v}`)}
+            </button>
+          ))}
+        </div>
+        {view === "search" && (
+          <SearchPanel
+            key={query.n}
+            initial={query.text}
+            folders={folders}
+            revision={revision}
+            onOpen={openAt}
+            onError={showError}
+          />
+        )}
+        {view === "tags" && (
+          <TagPane
+            revision={revision}
+            onPick={(tag) => {
+              setQuery((q) => ({ text: `tag:${tag}`, n: q.n + 1 }));
+              setView("search");
+            }}
+            onError={showError}
+          />
+        )}
+        {view === "files" && tree && (
           <FileTree
             tree={tree}
             selected={open}
@@ -115,7 +198,9 @@ export function Workspace({ vault, onClose }: Props) {
             onCancelNewFolder={() => {
               setNewFolderIn(null);
             }}
-            onOpen={setOpen}
+            onOpen={(path) => {
+              openAt(path);
+            }}
             onCreateFolder={(parent, name) => {
               setNewFolderIn(null);
               void run(async () => {
@@ -154,7 +239,16 @@ export function Workspace({ vault, onClose }: Props) {
           </p>
         )}
         {open ? (
-          <NoteEditor key={open} path={open} onError={showError} />
+          <NoteEditor
+            key={open}
+            path={open}
+            outside={outside}
+            jump={jump}
+            onSaved={() => {
+              setRevision((n) => n + 1);
+            }}
+            onError={showError}
+          />
         ) : (
           <div className="placeholder">
             <h1>{vault.name}</h1>
@@ -165,6 +259,17 @@ export function Workspace({ vault, onClose }: Props) {
           </div>
         )}
       </main>
+      {open && (
+        <NotePanel
+          path={open}
+          revision={revision}
+          onOpen={openAt}
+          onJump={(line) => {
+            setJump({ line, n: Date.now() });
+          }}
+          onError={showError}
+        />
+      )}
     </div>
   );
 }

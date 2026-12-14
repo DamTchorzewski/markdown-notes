@@ -27,6 +27,9 @@ function keys(value: unknown, prefix = ""): string[] {
 
 describe("locales", () => {
   it("have the same keys in Polish and English", () => {
-    expect(keys(pl).sort()).toEqual(keys(en).sort());
+    // Plural forms differ by language (Polish has `_few` and `_many`): compare the base keys.
+    const base = (all: string[]) =>
+      [...new Set(all.map((k) => k.replace(/_(zero|one|two|few|many|other)$/, "")))].sort();
+    expect(base(keys(pl))).toEqual(base(keys(en)));
   });
 });
