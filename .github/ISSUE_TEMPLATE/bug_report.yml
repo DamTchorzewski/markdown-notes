@@ -1,0 +1,61 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If a note was lost or overwritten, say so in the title: those are fixed first.
+        Never paste a passphrase or the content of a private note.
+  - type: input
+    id: version
+    attributes:
+      label: Markdown Notes version
+      description: Settings → About.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux (say which distribution below)
+    validations:
+      required: true
+  - type: input
+    id: vault
+    attributes:
+      label: Vault
+      description: Roughly how many notes, and whether it is also opened by Obsidian, git or a sync client.
+      placeholder: about 2 000 notes, synced with Syncthing
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the note ...
+        2. Rename it to ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Anything printed in the developer tools console or the terminal. Check it for paths you would rather not share.
+      render: text
