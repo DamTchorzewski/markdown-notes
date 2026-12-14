@@ -21,6 +21,10 @@ Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [sta
 - **Tauri 2 desktop shell** with a Rust core library (`vault-core`) that has no UI dependency and its own tests.
 - **Locked-down web view**: the UI may call only the app's own commands; no file-system, shell or HTTP plugin is
   granted ([ADR 0001](docs/adr/0001-tauri-react-rust-core.md)).
+- **Your folder is the vault**: open any folder, browse its tree, create, rename, drag to move and delete notes and
+  folders; deleted notes go to the vault's `.trash` folder, never straight off the disk.
+- **Autosave with atomic writes**: a crash leaves the old or the new text, never half of it.
+- **Paths are checked in Rust**: nothing the UI asks for can reach outside the vault, symbolic links included.
 - **Polish and English** UI that follows the system language and remembers your choice.
 
 ## About
