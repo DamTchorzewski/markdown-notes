@@ -23,6 +23,12 @@ pub enum VaultError {
     Settings(#[from] serde_json::Error),
     #[error("search index: {0}")]
     Index(String),
+    #[error("encryption: {0}")]
+    Crypto(String),
+    #[error("wrong passphrase")]
+    WrongPassphrase,
+    #[error("the vault is locked")]
+    Locked,
 }
 
 impl VaultError {
@@ -39,6 +45,9 @@ impl VaultError {
             Self::Io(_) => "io",
             Self::Settings(_) => "settings",
             Self::Index(_) => "index",
+            Self::Crypto(_) => "crypto",
+            Self::WrongPassphrase => "wrongPassphrase",
+            Self::Locked => "locked",
         }
     }
 }
