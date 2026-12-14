@@ -42,9 +42,54 @@
     "intoItself": "Folderu nie da się przenieść do niego samego.",
     "io": "Dysk na to nie pozwolił: {{detail}}",
     "settings": "Nie udało się odczytać ustawień; użyto domyślnych.",
-    "unknown": "Coś poszło nie tak: {{detail}}"
+    "unknown": "Coś poszło nie tak: {{detail}}",
+    "index": "Indeks wyszukiwania zawiódł; użyj „Odbuduj indeks”. Szczegóły: {{detail}}"
   },
   "settings": {
     "language": "Język"
+  },
+  "side": {
+    "label": "Panel boczny",
+    "files": "Pliki",
+    "search": "Szukaj",
+    "tags": "Tagi"
+  },
+  "search": {
+    "label": "Szukaj w notatkach",
+    "placeholder": "Słowa, tag:praca, path:Projekty",
+    "folder": "Folder",
+    "everywhere": "Wszędzie",
+    "modified": "Zmienione",
+    "period": {
+      "any": "Kiedykolwiek",
+      "day": "Ostatni dzień",
+      "week": "Ostatni tydzień",
+      "month": "Ostatni miesiąc",
+      "year": "Ostatni rok"
+    },
+    "hint": "Wskazówka: Ctrl+Shift+F otwiera wyszukiwanie z każdego miejsca.",
+    "count_one": "Znaleziono {{count}} notatkę",
+    "count_few": "Znaleziono {{count}} notatki",
+    "count_many": "Znaleziono {{count}} notatek",
+    "count_other": "Znaleziono {{count}} notatki"
+  },
+  "tags": {
+    "label": "Tagi",
+    "empty": "Nie ma jeszcze tagów. Napisz #tag w notatce."
+  },
+  "panel": {
+    "label": "O tej notatce",
+    "outline": "Spis treści",
+    "noHeadings": "Brak nagłówków.",
+    "backlinks_one": "{{count}} link do tej notatki",
+    "backlinks_few": "{{count}} linki do tej notatki",
+    "backlinks_many": "{{count}} linków do tej notatki",
+    "backlinks_other": "{{count}} linku do tej notatki",
+    "noBacklinks": "Żadna notatka jeszcze tu nie prowadzi.",
+    "mentions_one": "{{count}} wzmianka bez linku",
+    "mentions_few": "{{count}} wzmianki bez linku",
+    "mentions_many": "{{count}} wzmianek bez linku",
+    "mentions_other": "{{count}} wzmianki bez linku",
+    "noMentions": "Brak innych wzmianek."
   }
 }
