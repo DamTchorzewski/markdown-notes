@@ -138,3 +138,29 @@ export const rebuildIndex = () => invoke<number>("rebuild_index");
 
 /** The event the file watcher sends with the vault paths that changed outside the app. */
 export const VAULT_CHANGED = "vault://changed";
+
+// Attachments (M3 preview, M5 paste and drop).
+
+/** A file the note embeds, as a `data:` URL, or null when it is not in the vault. */
+export const readAttachment = (note: string, target: string) =>
+  invoke<string | null>("read_attachment", { note, target });
+
+// Templates (M3 slash commands, M4 daily notes).
+
+/** The local date and time the Rust side puts into `{{date}}` and `{{time}}`. */
+export interface Now {
+  date: string;
+  time: string;
+}
+
+export function now(at: Date = new Date()): Now {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+  };
+}
+
+export const listTemplates = () => invoke<string[]>("list_templates");
+export const applyTemplate = (template: string, title: string) =>
+  invoke<string>("apply_template", { template, title, now: now() });

@@ -30,7 +30,35 @@
     "saved": "Zapisano",
     "saving": "Zapisuję…",
     "dirty": "Niezapisane zmiany",
-    "error": "Nie zapisano"
+    "error": "Nie zapisano",
+    "placeholder": "Zacznij pisać… Wpisz / po bloki, [[ po link.",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "stats": "Statystyki notatki",
+    "words_one": "{{count}} słowo",
+    "words_few": "{{count}} słowa",
+    "words_many": "{{count}} słów",
+    "words_other": "{{count}} słowa",
+    "selectedWords_one": "{{count}} zaznaczone słowo",
+    "selectedWords_few": "{{count}} zaznaczone słowa",
+    "selectedWords_many": "{{count}} zaznaczonych słów",
+    "selectedWords_other": "{{count}} zaznaczonego słowa",
+    "characters_one": "{{count}} znak",
+    "characters_few": "{{count}} znaki",
+    "characters_many": "{{count}} znaków",
+    "characters_other": "{{count}} znaku",
+    "reading_one": "{{count}} min czytania",
+    "reading_few": "{{count}} min czytania",
+    "reading_many": "{{count}} min czytania",
+    "reading_other": "{{count}} min czytania",
+    "preview": "Podgląd",
+    "modeLabel": "Widok",
+    "mode": {
+      "live": "Podgląd na żywo",
+      "split": "Podzielony",
+      "source": "Tekst źródłowy"
+    },
+    "focus": "Skupienie"
   },
   "errors": {
     "notFound": "Tego już tu nie ma: {{detail}}",
@@ -91,5 +119,28 @@
     "mentions_many": "{{count}} wzmianek bez linku",
     "mentions_other": "{{count}} wzmianki bez linku",
     "noMentions": "Brak innych wzmianek."
+  },
+  "palette": {
+    "label": "Przejdź do notatki lub wykonaj polecenie",
+    "placeholder": "Nazwa notatki albo > dla poleceń",
+    "results": "Wyniki",
+    "nothing": "Nic nie znaleziono.",
+    "open": "Przejdź do…",
+    "mode": "Widok: {{mode}}",
+    "rebuild": "Odbuduj indeks wyszukiwania"
+  },
+  "slash": {
+    "table": "Tabela",
+    "code": "Blok kodu",
+    "date": "Dzisiejsza data",
+    "time": "Bieżąca godzina",
+    "callout": "Ramka z uwagą",
+    "heading": "Nagłówek",
+    "task": "Zadanie",
+    "math": "Wzór matematyczny",
+    "mermaid": "Diagram",
+    "divider": "Linia podziału",
+    "quote": "Cytat",
+    "template": "Szablon"
   }
 }

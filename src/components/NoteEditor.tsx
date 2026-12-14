@@ -1,38 +1,78 @@
+import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { languages } from "@codemirror/language-data";
+import { HighlightStyle, syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
+import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
+import { EditorView, drawSelection, keymap, placeholder } from "@codemirror/view";
+import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { readNote, writeNote } from "../lib/ipc";
-import { lineOffset } from "../lib/markdown";
+import { linkSelection, toggleWrap } from "../editor/commands";
+import { linkCompletions, slashCompletions, tagCompletions, type CompletionSources } from "../editor/completions";
+import { livePreview } from "../editor/livePreview";
+import { listNotes, listTags, readAttachment, readNote, writeNote } from "../lib/ipc";
+import { lineOffset, textStats, type TextStats } from "../lib/markdown";
 import { noteTitle } from "../lib/paths";
+import { editorBridge } from "../editor/bridge";
+import { Preview } from "./Preview";
 
 /** Milliseconds of quiet typing before the note is saved. */
 export const AUTOSAVE_DELAY = 600;
+
+export type EditorMode = "live" | "split" | "source";
 
 type SaveState = "saved" | "saving" | "dirty" | "error";
 
 interface Props {
   path: string;
+  mode: EditorMode;
   /** Bumped by the parent when the file changed on disk outside the app. */
   outside: number;
   /** A line to show and put the cursor on. */
   jump: { line: number; n: number } | null;
+  templates: CompletionSources["templates"];
+  onFollow: (target: string, newPane: boolean) => void;
   onSaved: () => void;
   onError: (error: unknown) => void;
 }
 
-/** A plain text editor with autosave; CodeMirror with live preview replaces the textarea in M3. The parent gives
- * it a `key` per note, so a new note mounts a fresh editor. */
-export function NoteEditor({ path, outside, jump, onSaved, onError }: Props) {
-  const { t } = useTranslation();
+const markdownHighlight = HighlightStyle.define([
+  { tag: t.heading1, fontSize: "1.6em", fontWeight: "700" },
+  { tag: t.heading2, fontSize: "1.35em", fontWeight: "700" },
+  { tag: t.heading3, fontSize: "1.18em", fontWeight: "650" },
+  { tag: [t.heading4, t.heading5, t.heading6], fontWeight: "650" },
+  { tag: t.strong, fontWeight: "700" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  { tag: t.strikethrough, textDecoration: "line-through" },
+  { tag: t.link, color: "var(--accent)" },
+  { tag: t.url, color: "var(--muted)" },
+  { tag: [t.processingInstruction, t.meta], color: "var(--muted)" },
+  { tag: t.quote, color: "var(--muted)" },
+  { tag: t.monospace, fontFamily: "var(--mono)" },
+]);
+
+export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onSaved, onError }: Props) {
+  const { t: tr } = useTranslation();
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const preview = useRef(new Compartment());
   const [text, setText] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>("saved");
+  const [stats, setStats] = useState<TextStats & { selected: boolean }>({
+    words: 0,
+    characters: 0,
+    readingMinutes: 0,
+    selected: false,
+  });
   const pending = useRef<{ path: string; text: string } | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const area = useRef<HTMLTextAreaElement>(null);
-  const textRef = useRef<string | null>(null);
+  const callbacks = useRef({ onFollow, onSaved, onError, templates, tr });
   useEffect(() => {
-    textRef.current = text;
-  }, [text]);
+    callbacks.current = { onFollow, onSaved, onError, templates, tr };
+  });
 
   const flush = useRef(async () => {
     window.clearTimeout(timer.current);
@@ -44,13 +84,14 @@ export function NoteEditor({ path, outside, jump, onSaved, onError }: Props) {
       await writeNote(job.path, job.text);
       const next = pending.current as typeof job | null;
       setState(next ? "dirty" : "saved");
-      onSaved();
+      callbacks.current.onSaved();
     } catch (error) {
       setState("error");
-      onError(error);
+      callbacks.current.onError(error);
     }
   });
 
+  // Load the note once per path (the parent gives the editor a `key` per note).
   useEffect(() => {
     let cancelled = false;
     readNote(path).then(
@@ -61,7 +102,7 @@ export function NoteEditor({ path, outside, jump, onSaved, onError }: Props) {
         }
       },
       (error: unknown) => {
-        if (!cancelled) onError(error);
+        if (!cancelled) callbacks.current.onError(error);
       },
     );
     const save = flush.current;
@@ -69,7 +110,138 @@ export function NoteEditor({ path, outside, jump, onSaved, onError }: Props) {
       cancelled = true;
       void save();
     };
-  }, [path, onError]);
+  }, [path]);
+
+  const loaded = text !== null;
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  });
+
+  // Create the CodeMirror view when the text has arrived.
+  useEffect(() => {
+    if (!loaded || !host.current || view.current) return;
+    const sources: CompletionSources = {
+      notes: listNotes,
+      tags: listTags,
+      templates: () => callbacks.current.templates(),
+      t: (key) => callbacks.current.tr(key),
+    };
+    const loadImage = (target: string) => readAttachment(path, target).catch(() => null);
+    const updateStats = (s: EditorState) => {
+      const selection = s.selection.ranges.filter((r) => !r.empty);
+      const selected = selection.length > 0;
+      const source = selected ? selection.map((r) => s.sliceDoc(r.from, r.to)).join("\n") : s.doc.toString();
+      setStats({ ...textStats(source), selected });
+    };
+    const editor = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: textRef.current ?? "",
+        extensions: [
+          history(),
+          drawSelection(),
+          EditorView.lineWrapping,
+          search({ top: true }),
+          highlightSelectionMatches(),
+          closeBrackets(),
+          markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: true }),
+          syntaxHighlighting(markdownHighlight),
+          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          autocompletion({
+            override: [linkCompletions(sources), tagCompletions(sources), slashCompletions(sources)],
+            icons: false,
+          }),
+          placeholder(tr("editor.placeholder")),
+          keymap.of([
+            { key: "Mod-b", run: (v) => toggleWrap(v, "**") },
+            { key: "Mod-i", run: (v) => toggleWrap(v, "*") },
+            { key: "Mod-k", run: linkSelection },
+            {
+              key: "Mod-s",
+              run: () => {
+                void flush.current();
+                return true;
+              },
+            },
+            ...closeBracketsKeymap,
+            ...completionKeymap,
+            ...searchKeymap,
+            ...historyKeymap,
+            indentWithTab,
+            ...defaultKeymap,
+          ]),
+          preview.current.of(
+            mode === "live"
+              ? livePreview({ loadImage, copyLabel: tr("editor.copy"), copiedLabel: tr("editor.copied") })
+              : [],
+          ),
+          EditorView.contentAttributes.of({
+            "aria-label": tr("editor.label", { title: noteTitle(path) }),
+            spellcheck: "true",
+          }),
+          EditorView.domEventHandlers({
+            mousedown: (event, v) => {
+              if (!(event.ctrlKey || event.metaKey)) return false;
+              const link = (event.target as HTMLElement).closest<HTMLElement>(".cm-wikilink");
+              const pos = v.posAtCoords({ x: event.clientX, y: event.clientY });
+              let target = link?.dataset.target ?? null;
+              if (!target && pos !== null) {
+                const line = v.state.doc.lineAt(pos);
+                for (const m of line.text.matchAll(/\[\[([^\]\n]+?)\]\]/g)) {
+                  const start = line.from + m.index;
+                  if (pos >= start && pos <= start + m[0].length) target = (m[1] ?? "").split("|")[0] ?? null;
+                }
+              }
+              if (!target) return false;
+              event.preventDefault();
+              callbacks.current.onFollow(target.split("#")[0] ?? target, event.shiftKey);
+              return true;
+            },
+          }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) {
+              const value = update.state.doc.toString();
+              setState("dirty");
+              pending.current = { path, text: value };
+              window.clearTimeout(timer.current);
+              timer.current = window.setTimeout(() => void flush.current(), AUTOSAVE_DELAY);
+              setText(value);
+            }
+            if (update.docChanged || update.selectionSet) updateStats(update.state);
+          }),
+          EditorView.focusChangeEffect.of((_state, focusing) => {
+            if (!focusing) void flush.current();
+            return null;
+          }),
+        ],
+      }),
+    });
+    view.current = editor;
+    editorBridge.current = editor;
+    updateStats(editor.state);
+    return () => {
+      if (editorBridge.current === editor) editorBridge.current = null;
+      editor.destroy();
+      view.current = null;
+    };
+    // The editor is created once per note; mode switches go through the compartment below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, path]);
+
+  // Switching between Live Preview and Source keeps the same editor and its undo history.
+  useEffect(() => {
+    const editor = view.current;
+    if (!editor) return;
+    const loadImage = (target: string) => readAttachment(path, target).catch(() => null);
+    editor.dispatch({
+      effects: preview.current.reconfigure(
+        mode === "live"
+          ? livePreview({ loadImage, copyLabel: tr("editor.copy"), copiedLabel: tr("editor.copied") })
+          : [],
+      ),
+    });
+  }, [mode, path, tr, loaded]);
 
   // A change on disk reloads the note, unless there are unsaved edits (they win and are written next).
   useEffect(() => {
@@ -77,69 +249,52 @@ export function NoteEditor({ path, outside, jump, onSaved, onError }: Props) {
     let cancelled = false;
     readNote(path).then(
       (content) => {
-        if (!cancelled && !pending.current && content !== textRef.current) setText(content);
+        const editor = view.current;
+        if (cancelled || pending.current || !editor || content === editor.state.doc.toString()) return;
+        editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: content } });
+        pending.current = null;
+        window.clearTimeout(timer.current);
+        setState("saved");
       },
       (error: unknown) => {
-        if (!cancelled) onError(error);
+        if (!cancelled) callbacks.current.onError(error);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [outside, path, onError]);
+  }, [outside, path]);
 
-  const loaded = text !== null;
   useEffect(() => {
-    const field = area.current;
-    if (!jump || !field) return;
-    const offset = lineOffset(field.value, jump.line);
-    field.focus();
-    field.setSelectionRange(offset, offset);
-    const lineHeight = parseFloat(getComputedStyle(field).lineHeight) || 24;
-    field.scrollTop = Math.max(0, (jump.line - 3) * lineHeight);
+    const editor = view.current;
+    if (!jump || !editor) return;
+    const offset = Math.min(lineOffset(editor.state.doc.toString(), jump.line), editor.state.doc.length);
+    editor.dispatch({
+      selection: EditorSelection.cursor(offset),
+      effects: EditorView.scrollIntoView(offset, { y: "start", yMargin: 48 }),
+    });
+    editor.focus();
   }, [jump, loaded]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        void flush.current();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
 
   const title = noteTitle(path);
   return (
-    <section className="editor" aria-label={title}>
+    <section className={`editor mode-${mode}`} aria-label={title}>
       <header>
         <h1>{title}</h1>
         <span className="muted save-state" role="status">
-          {t(`editor.${state}`)}
+          {tr(`editor.${state}`)}
         </span>
       </header>
-      {text === null ? (
-        <p className="muted">{t("editor.loading")}</p>
-      ) : (
-        <textarea
-          ref={area}
-          aria-label={t("editor.label", { title })}
-          value={text}
-          spellCheck
-          onChange={(event) => {
-            const value = event.target.value;
-            setText(value);
-            setState("dirty");
-            pending.current = { path, text: value };
-            window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(() => void flush.current(), AUTOSAVE_DELAY);
-          }}
-          onBlur={() => void flush.current()}
-        />
-      )}
+      {text === null && <p className="muted">{tr("editor.loading")}</p>}
+      <div className="editor-body">
+        <div className="cm-host" ref={host} />
+        {mode === "split" && text !== null && <Preview path={path} text={text} onFollow={onFollow} />}
+      </div>
+      <footer className="status-bar muted" aria-label={tr("editor.stats")}>
+        <span>{tr(stats.selected ? "editor.selectedWords" : "editor.words", { count: stats.words })}</span>
+        <span>{tr("editor.characters", { count: stats.characters })}</span>
+        <span>{tr("editor.reading", { count: stats.readingMinutes })}</span>
+      </footer>
     </section>
   );
 }

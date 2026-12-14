@@ -4,8 +4,12 @@ import { useTranslation } from "react-i18next";
 
 import { describeError } from "../lib/errors";
 import {
+  applyTemplate,
   createFolder,
   createNote,
+  listTemplates,
+  resolveLink,
+  rebuildIndex,
   moveEntry,
   renameEntry,
   trashEntry,
@@ -14,15 +18,24 @@ import {
   type TreeNode,
   type VaultInfo,
 } from "../lib/ipc";
-import { isWithin, nameOf, parentOf, rebase } from "../lib/paths";
+import { isWithin, nameOf, noteTitle, parentOf, rebase } from "../lib/paths";
+import { CommandPalette, type PaletteCommand } from "./CommandPalette";
 import { FileTree } from "./FileTree";
 import { LanguageSelect } from "./LanguageSelect";
-import { NoteEditor } from "./NoteEditor";
+import { NoteEditor, type EditorMode } from "./NoteEditor";
 import { NotePanel } from "./NotePanel";
 import { SearchPanel } from "./SearchPanel";
 import { TagPane } from "./TagPane";
 
 type SideView = "files" | "search" | "tags";
+
+const MODES: EditorMode[] = ["live", "split", "source"];
+const MODE_KEY = "markdown-notes.editor-mode";
+
+function savedMode(): EditorMode {
+  const value = localStorage.getItem(MODE_KEY);
+  return MODES.includes(value as EditorMode) ? (value as EditorMode) : "live";
+}
 
 function folderPaths(node: TreeNode): string[] {
   return (node.children ?? []).filter((c) => c.kind === "folder").flatMap((c) => [c.path, ...folderPaths(c)]);
@@ -46,6 +59,13 @@ export function Workspace({ vault, onClose }: Props) {
   /** Bumped when the open note changed on disk outside the app. */
   const [outside, setOutside] = useState(0);
   const [jump, setJump] = useState<{ line: number; n: number } | null>(null);
+  const [mode, setModeState] = useState<EditorMode>(savedMode);
+  const [focus, setFocus] = useState(false);
+  const [palette, setPalette] = useState<"notes" | "commands" | null>(null);
+  const setMode = useCallback((next: EditorMode) => {
+    localStorage.setItem(MODE_KEY, next);
+    setModeState(next);
+  }, []);
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -123,7 +143,24 @@ export function Workspace({ vault, onClose }: Props) {
         document.getElementById("new-note")?.click();
       } else if (key === "f" && event.shiftKey) {
         event.preventDefault();
+        setFocus(false);
         setView("search");
+      } else if (key === "p") {
+        event.preventDefault();
+        setPalette(event.shiftKey ? "commands" : "notes");
+      } else if (key === "o" && !event.shiftKey) {
+        event.preventDefault();
+        setPalette("notes");
+      } else if (key === "e" && !event.shiftKey) {
+        event.preventDefault();
+        setModeState((current) => {
+          const next = MODES[(MODES.indexOf(current) + 1) % MODES.length] ?? "live";
+          localStorage.setItem(MODE_KEY, next);
+          return next;
+        });
+      } else if (key === ".") {
+        event.preventDefault();
+        setFocus((f) => !f);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -132,9 +169,102 @@ export function Workspace({ vault, onClose }: Props) {
     };
   }, []);
 
+  const follow = useCallback(
+    async (target: string) => {
+      try {
+        let path = await resolveLink(target);
+        if (!path) {
+          const slash = target.lastIndexOf("/");
+          const folder = slash >= 0 ? target.slice(0, slash) : openRef.current ? parentOf(openRef.current) : "";
+          path = await createNote(folder, slash >= 0 ? target.slice(slash + 1) : target);
+          await refresh();
+        }
+        openAt(path);
+      } catch (error) {
+        showError(error);
+      }
+    },
+    [openAt, refresh, showError],
+  );
+
+  const templates = useMemo(
+    () => async () =>
+      (await listTemplates()).map((name) => ({
+        name: noteTitle(name),
+        apply: () => applyTemplate(name, openRef.current ? noteTitle(openRef.current) : ""),
+      })),
+    [],
+  );
+
+  const commands: PaletteCommand[] = [
+    { id: "new-note", label: t("tree.newNote"), shortcut: "Ctrl+N", run: () => void newNote() },
+    {
+      id: "new-folder",
+      label: t("tree.newFolder"),
+      run: () => {
+        setView("files");
+        setNewFolderIn(targetFolder);
+      },
+    },
+    {
+      id: "search",
+      label: t("side.search"),
+      shortcut: "Ctrl+Shift+F",
+      run: () => {
+        setFocus(false);
+        setView("search");
+      },
+    },
+    {
+      id: "tags",
+      label: t("side.tags"),
+      run: () => {
+        setFocus(false);
+        setView("tags");
+      },
+    },
+    ...MODES.map((m) => ({
+      id: `mode-${m}`,
+      label: t("palette.mode", { mode: t(`editor.mode.${m}`) }),
+      shortcut: "Ctrl+E",
+      run: () => {
+        setMode(m);
+      },
+    })),
+    {
+      id: "focus",
+      label: t("editor.focus"),
+      shortcut: "Ctrl+.",
+      run: () => {
+        setFocus((f) => !f);
+      },
+    },
+    {
+      id: "rebuild",
+      label: t("palette.rebuild"),
+      run: () =>
+        void run(async () => {
+          await rebuildIndex();
+        }),
+    },
+    { id: "close", label: t("vault.close"), run: onClose },
+  ];
+
   return (
-    <div className="workspace">
-      <aside className="sidebar">
+    <div className={`workspace${focus ? " focus" : ""}`}>
+      {palette && (
+        <CommandPalette
+          start={palette}
+          commands={commands}
+          onOpenNote={(path) => {
+            openAt(path);
+          }}
+          onClose={() => {
+            setPalette(null);
+          }}
+        />
+      )}
+      <aside className="sidebar" hidden={focus}>
         <header>
           <h2 title={vault.path}>{vault.name}</h2>
           <button type="button" className="link" onClick={onClose}>
@@ -238,10 +368,48 @@ export function Workspace({ vault, onClose }: Props) {
             {message.text}
           </p>
         )}
+        {open && (
+          <div className="editor-toolbar">
+            <div className="segmented" role="group" aria-label={t("editor.modeLabel")}>
+              {MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                  }}
+                >
+                  {t(`editor.mode.${m}`)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={focus}
+              onClick={() => {
+                setFocus((f) => !f);
+              }}
+            >
+              {t("editor.focus")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPalette("notes");
+              }}
+            >
+              {t("palette.open")}
+            </button>
+          </div>
+        )}
         {open ? (
           <NoteEditor
             key={open}
             path={open}
+            mode={mode}
+            templates={templates}
+            onFollow={(target) => void follow(target)}
             outside={outside}
             jump={jump}
             onSaved={() => {
@@ -259,7 +427,7 @@ export function Workspace({ vault, onClose }: Props) {
           </div>
         )}
       </main>
-      {open && (
+      {open && !focus && (
         <NotePanel
           path={open}
           revision={revision}

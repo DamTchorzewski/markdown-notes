@@ -30,7 +30,27 @@
     "saved": "Saved",
     "saving": "Saving…",
     "dirty": "Unsaved changes",
-    "error": "Not saved"
+    "error": "Not saved",
+    "placeholder": "Start writing… Type / for blocks, [[ for a link.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "stats": "Note statistics",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "selectedWords_one": "{{count}} word selected",
+    "selectedWords_other": "{{count}} words selected",
+    "characters_one": "{{count}} character",
+    "characters_other": "{{count}} characters",
+    "reading_one": "{{count}} min read",
+    "reading_other": "{{count}} min read",
+    "preview": "Preview",
+    "modeLabel": "View",
+    "mode": {
+      "live": "Live preview",
+      "split": "Split",
+      "source": "Source"
+    },
+    "focus": "Focus"
   },
   "errors": {
     "notFound": "It is not there any more: {{detail}}",
@@ -85,5 +105,28 @@
     "mentions_one": "{{count}} mention without a link",
     "mentions_other": "{{count}} mentions without a link",
     "noMentions": "No other mentions."
+  },
+  "palette": {
+    "label": "Go to a note or run a command",
+    "placeholder": "Note name, or > for commands",
+    "results": "Results",
+    "nothing": "Nothing found.",
+    "open": "Go to…",
+    "mode": "View: {{mode}}",
+    "rebuild": "Rebuild the search index"
+  },
+  "slash": {
+    "table": "Table",
+    "code": "Code block",
+    "date": "Today's date",
+    "time": "Current time",
+    "callout": "Callout box",
+    "heading": "Heading",
+    "task": "Task",
+    "math": "Math formula",
+    "mermaid": "Diagram",
+    "divider": "Divider",
+    "quote": "Quote",
+    "template": "Template"
   }
 }
