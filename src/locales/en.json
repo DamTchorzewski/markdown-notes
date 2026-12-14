@@ -212,9 +212,12 @@
   "graph": {
     "title": "Map of links",
     "short": "Map",
-    "empty": "No notes to show yet.",
+    "empty": "No notes to show.",
     "summary_one": "{{count}} note and its links",
-    "summary_other": "{{count}} notes and their links"
+    "summary_other": "{{count}} notes and their links",
+    "tag": "Tag",
+    "anyTag": "Any tag",
+    "local": "Only the open note and its links"
   },
   "history": {
     "open": "Earlier versions",

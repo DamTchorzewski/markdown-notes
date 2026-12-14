@@ -101,3 +101,15 @@ test("the quick capture window adds a note to the inbox", async ({ page }) => {
   await page.keyboard.press("Control+Enter");
   await expect(page.getByRole("status")).toContainText("Saved to Inbox.md");
 });
+
+test("the map of links filters by tag and shows the local graph", async ({ page }) => {
+  await openDemoVault(page);
+  await entry(page, "Plan").click();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  const map = page.getByRole("region", { name: "Map of links" });
+  await map.getByLabel("Tag").selectOption("work");
+  await expect(map.getByRole("link")).toHaveText(["Plan"]);
+  await map.getByLabel("Tag").selectOption("");
+  await map.getByLabel("Only the open note and its links").check();
+  await expect(map.getByRole("link")).toHaveCount(2);
+});

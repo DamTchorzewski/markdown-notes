@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { layoutGraph } from "../lib/graph";
-import { linkGraph, type Graph } from "../lib/ipc";
+import { linkGraph, listTags, search, type Graph, type TagCount } from "../lib/ipc";
+import { isWithin, parentOf } from "../lib/paths";
 
 const WIDTH = 1000;
 const HEIGHT = 700;
 
 interface Props {
+  folders: string[];
   current: string | null;
   revision: number;
   onOpen: (path: string) => void;
@@ -15,20 +17,56 @@ interface Props {
 }
 
 /** Every note and the links between them; the open note and its neighbours stand out. */
-export function GraphView({ current, revision, onOpen, onError }: Props) {
+export function GraphView({ folders, current, revision, onOpen, onError }: Props) {
   const { t } = useTranslation();
-  const [graph, setGraph] = useState<Graph | null>(null);
+  const [full, setFull] = useState<Graph | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  const [folder, setFolder] = useState("");
+  const [tag, setTag] = useState("");
+  const [tags, setTags] = useState<TagCount[]>([]);
+  const [tagged, setTagged] = useState<Set<string> | null>(null);
+  const [local, setLocal] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    linkGraph().then((g) => {
-      if (!cancelled) setGraph(g);
+    Promise.all([linkGraph(), listTags()]).then(([g, found]) => {
+      if (cancelled) return;
+      setFull(g);
+      setTags(found);
     }, onError);
     return () => {
       cancelled = true;
     };
   }, [revision, onError]);
+
+  useEffect(() => {
+    if (!tag) return;
+    let cancelled = false;
+    search({ text: "", tags: [tag], limit: 500 }).then((hits) => {
+      if (!cancelled) setTagged(new Set(hits.map((h) => h.path)));
+    }, onError);
+    return () => {
+      cancelled = true;
+    };
+  }, [tag, revision, onError]);
+
+  /** The notes left after the folder, tag and "local" filters, with the links between them. */
+  const graph = useMemo<Graph | null>(() => {
+    if (!full) return null;
+    let keep = full.nodes.filter(
+      (n) => (!folder || isWithin(parentOf(n.path), folder)) && (!tag || !tagged || tagged.has(n.path)),
+    );
+    if (local && current) {
+      const near = new Set([current]);
+      for (const e of full.edges) {
+        if (e.source === current) near.add(e.target);
+        if (e.target === current) near.add(e.source);
+      }
+      keep = full.nodes.filter((n) => near.has(n.path));
+    }
+    const paths = new Set(keep.map((n) => n.path));
+    return { nodes: keep, edges: full.edges.filter((e) => paths.has(e.source) && paths.has(e.target)) };
+  }, [full, folder, tag, tagged, local, current]);
 
   const placed = useMemo(() => (graph ? layoutGraph(graph, WIDTH, HEIGHT) : []), [graph]);
   const at = useMemo(() => new Map(placed.map((p) => [p.path, p])), [placed]);
@@ -44,9 +82,55 @@ export function GraphView({ current, revision, onOpen, onError }: Props) {
   }, [graph, focus]);
 
   if (!graph) return null;
-  if (graph.nodes.length === 0) return <p className="muted placeholder">{t("graph.empty")}</p>;
   return (
     <section className="graph" aria-label={t("graph.title")}>
+      <div className="graph-filters">
+        <label>
+          {t("search.folder")}
+          <select
+            value={folder}
+            onChange={(e) => {
+              setFolder(e.target.value);
+            }}
+          >
+            <option value="">{t("search.everywhere")}</option>
+            {folders.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("graph.tag")}
+          <select
+            value={tag}
+            onChange={(e) => {
+              setTagged(null);
+              setTag(e.target.value);
+            }}
+          >
+            <option value="">{t("graph.anyTag")}</option>
+            {tags.map((x) => (
+              <option key={x.tag} value={x.tag}>
+                #{x.tag}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={local}
+            disabled={!current}
+            onChange={(e) => {
+              setLocal(e.target.checked);
+            }}
+          />
+          {t("graph.local")}
+        </label>
+      </div>
+      {graph.nodes.length === 0 && <p className="muted placeholder">{t("graph.empty")}</p>}
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="group"
