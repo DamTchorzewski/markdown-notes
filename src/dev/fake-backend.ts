@@ -13,8 +13,12 @@ import {
   type NoteSummary,
   type SearchHit,
   type SearchQuery,
+  type AppPrefs,
   type Settings,
+  type Snapshot,
   type TagCount,
+  type TrashEntry,
+  type VaultPrefs,
   type TreeNode,
   type VaultError,
   type VaultErrorKind,
@@ -62,12 +66,57 @@ function validate(name: string): void {
 }
 
 const isNote = (name: string) => /\.md$/i.test(name);
+const isEncrypted = (name: string) => /\.md\.age$/i.test(name);
+
+type Now = { date: string; time: string };
+const fillTemplate = (text: string, title: string, now: Now) =>
+  text.replaceAll("{{title}}", title).replaceAll("{{date}}", now.date).replaceAll("{{time}}", now.time);
+
+const DEFAULT_PREFS: VaultPrefs = {
+  favourites: [],
+  dailyFolder: "Daily",
+  dailyFormat: "YYYY-MM-DD",
+  dailyTemplate: null,
+  templatesFolder: "Templates",
+  inbox: "Inbox.md",
+};
+
+const formatMoment = (format: string, now: Now) => {
+  const [year = "", month = "", day = ""] = now.date.split("-");
+  const [hour = "", minute = ""] = now.time.split(":");
+  return format
+    .replace("YYYY", year)
+    .replace("YY", year.slice(2))
+    .replace("MM", month)
+    .replace("DD", day)
+    .replace("HH", hour)
+    .replace("mm", minute);
+};
 const noteFile = (title: string) => (isNote(title) ? title : `${title}.md`);
 
 export function createFakeBackend() {
   /** path → note text, or null for a folder. */
   const entries = new Map<string, string | null>(Object.entries(SEED));
-  const settings: Settings = { recentVaults: [], lastVault: null };
+  const settings: Settings = {
+    recentVaults: [],
+    lastVault: null,
+    app: {
+      editorMode: "live",
+      autoLockMinutes: 10,
+      quickCaptureShortcut: "CommandOrControl+Shift+N",
+      checkUpdates: false,
+    },
+  };
+  let prefs: VaultPrefs = { ...DEFAULT_PREFS };
+  /** Where trashed entries came from (`.trash/<name>` → path). */
+  const trashFrom = new Map<string, { from: string; deletedMs: number }>();
+  /** Earlier versions per note, newest first. */
+  const snapshots = new Map<string, { takenMs: number; text: string }[]>();
+  /** Encrypted notes: the passphrase (or null for the vault key) and the text. */
+  const sealed = new Map<string, { passphrase: string | null; text: string }>();
+  const unlocked = new Set<string>();
+  let vaultPassphrase: string | null = null;
+  let vaultUnlocked = false;
   const modified = new Map<string, number>();
   let clock = Date.UTC(2026, 11, 14);
   const touch = (path: string) => modified.set(path, (clock += 60_000));
@@ -154,7 +203,8 @@ export function createFakeBackend() {
     [...entries]
       .filter(([path]) => parentOf(path) === folder && !nameOf(path).startsWith("."))
       .map(([path, value]): TreeNode => {
-        const kind: EntryKind = value === null ? "folder" : isNote(path) ? "note" : "file";
+        const kind: EntryKind =
+          value === null ? "folder" : isNote(path) ? "note" : isEncrypted(path) ? "encrypted" : "file";
         return kind === "folder"
           ? { name: nameOf(path), path, kind, children: tree(path) }
           : { name: nameOf(path), path, kind };
@@ -164,6 +214,27 @@ export function createFakeBackend() {
           Number(a.kind !== "folder") - Number(b.kind !== "folder") ||
           a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
       );
+
+  const readSealed = (path: string): string => {
+    const note = sealed.get(path) ?? fail("notFound", path);
+    const open = note.passphrase === null ? vaultUnlocked : unlocked.has(path);
+    return open ? note.text : fail("locked", path);
+  };
+  const checkPassphrase = (passphrase: string) => {
+    if (passphrase.length < 8) fail("crypto", "the passphrase needs at least 8 characters");
+  };
+  const seal = (path: string, passphrase: string | null): string => {
+    const text = entries.get(path);
+    if (typeof text !== "string" || !isNote(path)) return fail("notANote", path);
+    const to = `${path}.age`;
+    entries.delete(path);
+    entries.set(to, "age-encryption.org/v1");
+    sealed.set(to, { passphrase, text });
+    if (passphrase !== null) unlocked.add(to);
+    touch(to);
+    return to;
+  };
+  const vaultPrefsOf = () => ({ ...prefs, favourites: [...prefs.favourites] });
 
   return {
     app_info: (): AppInfo => ({ name: "Markdown Notes", version: "0.1.0", coreVersion: "0.1.0" }),
@@ -177,7 +248,7 @@ export function createFakeBackend() {
       open = true;
       settings.recentVaults = [path, ...settings.recentVaults.filter((v) => v !== path)].slice(0, 10);
       settings.lastVault = path;
-      return { name: nameOf(path), path };
+      return { name: nameOf(path), path, encrypted: vaultPassphrase !== null };
     },
     close_vault: () => {
       open = false;
@@ -195,14 +266,28 @@ export function createFakeBackend() {
     },
     read_note: ({ path }: { path: string }): string => {
       requireVault();
+      if (isEncrypted(path)) return readSealed(path);
       if (!isNote(path)) fail("notANote", path);
       const text = entries.get(path);
       return typeof text === "string" ? text : fail("notFound", path);
     },
     write_note: ({ path, content }: { path: string; content: string }) => {
       requireVault();
+      if (isEncrypted(path)) {
+        readSealed(path);
+        const note = sealed.get(path);
+        if (note) note.text = content;
+        touch(path);
+        return null;
+      }
       if (!isNote(path)) fail("notANote", path);
       requireFolder(parentOf(path));
+      const before = entries.get(path);
+      if (typeof before === "string" && before !== content) {
+        const list = snapshots.get(path) ?? [];
+        const last = list[0];
+        if (!last || clock - last.takenMs >= 300_000) snapshots.set(path, [{ takenMs: clock, text: before }, ...list]);
+      }
       entries.set(path, content);
       touch(path);
       return null;
@@ -259,6 +344,7 @@ export function createFakeBackend() {
       if (!entries.has(".trash")) entries.set(".trash", null);
       const to = join(".trash", freeName(".trash", stem, ext));
       moveTree(path, to);
+      trashFrom.set(to, { from: path, deletedMs: (clock += 60_000) });
       return to;
     },
     search: ({ query }: { query: SearchQuery }): SearchHit[] => {
@@ -389,8 +475,180 @@ export function createFakeBackend() {
       requireVault();
       const text = entries.get(template);
       if (typeof text !== "string") return fail("notFound", template);
-      return text.replaceAll("{{title}}", title).replaceAll("{{date}}", now.date).replaceAll("{{time}}", now.time);
+      return fillTemplate(text, title, now);
     },
+    create_from_template: ({
+      folder,
+      title,
+      template,
+      now,
+    }: {
+      folder: string;
+      title: string;
+      template: string | null;
+      now: Now;
+    }): string => {
+      requireVault();
+      requireFolder(folder);
+      validate(title);
+      const path = join(folder, noteFile(title));
+      if (entries.has(path)) fail("alreadyExists", nameOf(path));
+      const source = template ? entries.get(template) : "";
+      if (typeof source !== "string") return fail("notFound", template ?? "");
+      entries.set(path, fillTemplate(source, noteTitle(path), now));
+      touch(path);
+      return path;
+    },
+    open_daily_note: ({ now }: { now: Now }): string => {
+      requireVault();
+      const path = join(prefs.dailyFolder, `${formatMoment(prefs.dailyFormat, now)}.md`);
+      if (!entries.has(path)) {
+        let folder = "";
+        for (const part of prefs.dailyFolder.split("/").filter(Boolean)) {
+          folder = join(folder, part);
+          if (!entries.has(folder)) entries.set(folder, null);
+        }
+        const template = prefs.dailyTemplate ? entries.get(prefs.dailyTemplate) : null;
+        const title = noteTitle(path);
+        entries.set(path, typeof template === "string" ? fillTemplate(template, title, now) : `# ${title}\n\n`);
+        touch(path);
+      }
+      return path;
+    },
+    quick_capture: ({ text, now }: { text: string; now: Now }): string => {
+      const path = prefs.inbox;
+      const before = entries.get(path);
+      const head = typeof before === "string" && before.length ? `${before.replace(/\n*$/, "")}\n\n` : "";
+      entries.set(path, `${head}## ${now.date} ${now.time}\n\n${text.trim()}\n`);
+      touch(path);
+      return path;
+    },
+    list_trash: (): TrashEntry[] => {
+      requireVault();
+      return [...entries]
+        .filter(([path]) => parentOf(path) === ".trash")
+        .map(([path, value]) => ({
+          name: nameOf(path),
+          from: trashFrom.get(path)?.from ?? null,
+          deletedMs: trashFrom.get(path)?.deletedMs ?? 0,
+          isFolder: value === null,
+        }))
+        .sort((a, b) => b.deletedMs - a.deletedMs);
+    },
+    restore_trash: ({ name }: { name: string }): string => {
+      requireVault();
+      const at = join(".trash", name);
+      requireExisting(at);
+      const from = trashFrom.get(at)?.from ?? name;
+      let folder = parentOf(from);
+      if (folder && entries.get(folder) !== null) folder = "";
+      const original = nameOf(from);
+      const dot = original.lastIndexOf(".");
+      const [stem, ext] =
+        entries.get(at) !== null && dot > 0 ? [original.slice(0, dot), original.slice(dot)] : [original, ""];
+      const to = join(folder, freeName(folder, stem, ext));
+      moveTree(at, to);
+      trashFrom.delete(at);
+      return to;
+    },
+    empty_trash: ({ name }: { name: string | null }): number => {
+      requireVault();
+      const targets = [...entries.keys()].filter((path) =>
+        name === null ? parentOf(path) === ".trash" : path === join(".trash", name),
+      );
+      for (const target of targets) {
+        for (const path of [...entries.keys()]) if (isWithin(path, target)) entries.delete(path);
+        trashFrom.delete(target);
+      }
+      return targets.length;
+    },
+    save_attachment: ({ note, name }: { note: string; name: string; dataBase64: string }) => {
+      requireVault();
+      if (!entries.has("assets")) entries.set("assets", null);
+      const dot = name.lastIndexOf(".");
+      const file = freeName("assets", dot > 0 ? name.slice(0, dot) : name, dot > 0 ? name.slice(dot) : "");
+      const path = join("assets", file);
+      entries.set(path, "");
+      const depth = parentOf(note) ? parentOf(note).split("/").length : 0;
+      const link = `${"../".repeat(depth)}${path}`.replaceAll(" ", "%20");
+      return { path, markdown: `![${file}](${link})` };
+    },
+    vault_prefs: (): VaultPrefs => {
+      requireVault();
+      return vaultPrefsOf();
+    },
+    set_vault_prefs: ({ prefs: next }: { prefs: VaultPrefs }) => {
+      prefs = { ...next };
+      return null;
+    },
+    set_app_prefs: ({ prefs: next }: { prefs: AppPrefs }): Settings => {
+      settings.app = { ...next };
+      return { ...settings };
+    },
+    toggle_favourite: ({ path }: { path: string }): VaultPrefs => {
+      requireVault();
+      prefs.favourites = prefs.favourites.includes(path)
+        ? prefs.favourites.filter((f) => f !== path)
+        : [...prefs.favourites, path];
+      return vaultPrefsOf();
+    },
+    list_snapshots: ({ path }: { path: string }): Snapshot[] =>
+      (snapshots.get(path) ?? []).map((s) => ({ takenMs: s.takenMs, size: s.text.length })),
+    read_snapshot: ({ path, takenMs }: { path: string; takenMs: number }): string =>
+      snapshots.get(path)?.find((s) => s.takenMs === takenMs)?.text ?? fail("notFound", path),
+    export_file: ({ name, extension }: { name: string; extension: string; content: string }) =>
+      `/demo/Exports/${name}.${extension}`,
+    print_window: () => null,
+    backup_vault: (): [string, number] => ["/demo/Notes-backup.zip", notes().length],
+    import_zip: () => 0,
+    open_vault_window: () => null,
+    lock_state: () => ({ hasVaultKey: vaultPassphrase !== null, unlocked: vaultUnlocked }),
+    unlock_note: ({ path, passphrase }: { path: string; passphrase: string }): string => {
+      const note = sealed.get(path) ?? fail("notFound", path);
+      if (note.passphrase !== passphrase) fail("wrongPassphrase", path);
+      unlocked.add(path);
+      return note.text;
+    },
+    unlock_vault: ({ passphrase }: { passphrase: string }) => {
+      if (passphrase !== vaultPassphrase) fail("wrongPassphrase", "vault");
+      vaultUnlocked = true;
+      return null;
+    },
+    lock_now: () => {
+      unlocked.clear();
+      vaultUnlocked = false;
+      return null;
+    },
+    encrypt_note: ({ path, passphrase }: { path: string; passphrase: string | null }): string => {
+      requireVault();
+      if (passphrase === null) {
+        if (!vaultUnlocked) fail("locked", path);
+      } else checkPassphrase(passphrase);
+      return seal(path, passphrase);
+    },
+    decrypt_note: ({ path }: { path: string }): string => {
+      const text = readSealed(path);
+      const to = path.replace(/\.age$/i, "");
+      if (entries.has(to)) fail("alreadyExists", nameOf(to));
+      entries.delete(path);
+      sealed.delete(path);
+      unlocked.delete(path);
+      entries.set(to, text);
+      touch(to);
+      return to;
+    },
+    encrypt_vault: ({ passphrase }: { passphrase: string }): number => {
+      requireVault();
+      checkPassphrase(passphrase);
+      if (vaultPassphrase !== null) fail("alreadyExists", "vault key");
+      vaultPassphrase = passphrase;
+      vaultUnlocked = true;
+      const all = notes().map(([path]) => path);
+      for (const path of all) seal(path, null);
+      return all.length;
+    },
+    check_update: () => null,
+    install_update: () => null,
   };
 }
 

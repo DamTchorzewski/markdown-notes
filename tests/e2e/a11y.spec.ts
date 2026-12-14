@@ -23,4 +23,17 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("textbox", { name: "Text of Welcome" })).toBeVisible();
     await expectNoViolations(page);
   });
+
+  test(`settings, trash and map: no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openDemoVault(page);
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Trash" }).click();
+    await page.getByRole("button", { name: "Map", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Map of links" })).toBeVisible();
+    await expectNoViolations(page);
+  });
 }

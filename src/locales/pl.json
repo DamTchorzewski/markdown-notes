@@ -11,7 +11,9 @@
   },
   "vault": {
     "close": "Zamknij folder",
-    "pickNote": "Wybierz notatkę po lewej albo zacznij nową."
+    "pickNote": "Wybierz notatkę po lewej albo zacznij nową.",
+    "openWindow": "Otwórz inny folder z notatkami w nowym oknie",
+    "openRecentWindow": "Otwórz {{name}} w nowym oknie"
   },
   "tree": {
     "label": "Notatki i foldery",
@@ -58,7 +60,8 @@
       "split": "Podzielony",
       "source": "Tekst źródłowy"
     },
-    "focus": "Skupienie"
+    "focus": "Skupienie",
+    "tooLarge": "{{name}} jest za duży (ponad 25 MB)."
   },
   "errors": {
     "notFound": "Tego już tu nie ma: {{detail}}",
@@ -71,16 +74,35 @@
     "io": "Dysk na to nie pozwolił: {{detail}}",
     "settings": "Nie udało się odczytać ustawień; użyto domyślnych.",
     "unknown": "Coś poszło nie tak: {{detail}}",
-    "index": "Indeks wyszukiwania zawiódł; użyj „Odbuduj indeks”. Szczegóły: {{detail}}"
+    "index": "Indeks wyszukiwania zawiódł; użyj „Odbuduj indeks”. Szczegóły: {{detail}}",
+    "crypto": "Nie udało się odczytać chronionej notatki: {{detail}}",
+    "wrongPassphrase": "To hasło jest nieprawidłowe.",
+    "locked": "To jest zablokowane. Najpierw wpisz hasło."
   },
   "settings": {
-    "language": "Język"
+    "language": "Język",
+    "title": "Ustawienia",
+    "vault": "Ten folder z notatkami",
+    "app": "Aplikacja",
+    "dailyFolder": "Folder na notatki dzienne",
+    "dailyFormat": "Nazwa notatki dziennej",
+    "dailyFormatHint": "YYYY rok, MM miesiąc, DD dzień, na przykład YYYY-MM-DD",
+    "dailyTemplate": "Szablon notatki dziennej",
+    "dailyTemplateHint": "Ścieżka notatki, na przykład Templates/Dzień.md. Puste: bez szablonu.",
+    "templatesFolder": "Folder z szablonami",
+    "inbox": "Notatka-skrzynka na szybkie notatki",
+    "autoLock": "Zablokuj po tylu minutach bez używania",
+    "autoLockHint": "Dotyczy notatek chronionych hasłem. 0 oznacza nigdy.",
+    "shortcut": "Skrót do szybkiej notatki",
+    "shortcutHint": "Działa nawet, gdy aplikacja jest w tle, na przykład CommandOrControl+Shift+N",
+    "checkUpdates": "Sprawdzaj nowe wersje przy starcie"
   },
   "side": {
     "label": "Panel boczny",
     "files": "Pliki",
     "search": "Szukaj",
-    "tags": "Tagi"
+    "tags": "Tagi",
+    "trash": "Kosz"
   },
   "search": {
     "label": "Szukaj w notatkach",
@@ -142,5 +164,112 @@
     "divider": "Linia podziału",
     "quote": "Cytat",
     "template": "Szablon"
+  },
+  "common": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "create": "Utwórz",
+    "later": "Później",
+    "save": "Zapisz"
+  },
+  "capture": {
+    "title": "Szybka notatka do skrzynki",
+    "placeholder": "Pisz, potem Ctrl+Enter zapisuje. Esc zamyka.",
+    "save": "Zapisz",
+    "saved": "Zapisano w {{inbox}}"
+  },
+  "crypto": {
+    "passphrase": "Hasło",
+    "repeat": "Powtórz hasło",
+    "tooShort_one": "Hasło musi mieć co najmniej {{count}} znak.",
+    "tooShort_few": "Hasło musi mieć co najmniej {{count}} znaki.",
+    "tooShort_many": "Hasło musi mieć co najmniej {{count}} znaków.",
+    "tooShort_other": "Hasło musi mieć co najmniej {{count}} znaku.",
+    "mismatch": "Oba hasła się różnią.",
+    "warning": "Zapisz hasło w bezpiecznym miejscu. Bez niego nikt, nawet my, nie otworzy już tych notatek.",
+    "encrypt": "Zabezpiecz hasłem",
+    "encryptNote": "Zabezpiecz tę notatkę hasłem",
+    "encryptNoteHint": "Notatka zostanie zapisana w formie nieczytelnej. Do odczytu potrzebne będzie hasło.",
+    "encryptVault": "Zabezpiecz wszystkie notatki hasłem",
+    "encryptVaultHint": "Każda notatka w tym folderze zostanie zapisana w formie nieczytelnej. Hasło wpisujesz raz, przy otwieraniu folderu.",
+    "vaultEncrypted_one": "{{count}} notatka jest teraz chroniona hasłem.",
+    "vaultEncrypted_few": "{{count}} notatki są teraz chronione hasłem.",
+    "vaultEncrypted_many": "{{count}} notatek jest teraz chronionych hasłem.",
+    "vaultEncrypted_other": "{{count}} notatki jest teraz chronionej hasłem.",
+    "decryptNote": "Usuń hasło",
+    "confirmDecrypt": "Zapisać „{{title}}” znów jako zwykły tekst, bez hasła?",
+    "noteLocked": "Ta notatka jest chroniona hasłem.",
+    "unlock": "Odblokuj",
+    "lockNow": "Zablokuj teraz",
+    "vaultLocked": "{{name}} jest zablokowany",
+    "vaultLockedHint": "Wpisz hasło, aby otworzyć notatki. Zablokują się znowu po chwili bez używania."
+  },
+  "daily": {
+    "open": "Otwórz dzisiejszą notatkę",
+    "today": "Dziś"
+  },
+  "export": {
+    "label": "Zapisz jako…",
+    "md": "Zapisz jako Markdown (.md)",
+    "html": "Zapisz jako stronę (.html)",
+    "pdf": "Drukuj lub zapisz jako PDF",
+    "saved": "Zapisano w {{path}}",
+    "backup": "Kopia zapasowa wszystkich notatek (.zip)",
+    "backedUp_one": "Kopia z {{count}} plikiem zapisana w {{path}}",
+    "backedUp_few": "Kopia z {{count}} plikami zapisana w {{path}}",
+    "backedUp_many": "Kopia z {{count}} plikami zapisana w {{path}}",
+    "backedUp_other": "Kopia z {{count}} pliku zapisana w {{path}}",
+    "import": "Wczytaj notatki z pliku .zip",
+    "imported_one": "Wczytano {{count}} plik.",
+    "imported_few": "Wczytano {{count}} pliki.",
+    "imported_many": "Wczytano {{count}} plików.",
+    "imported_other": "Wczytano {{count}} pliku."
+  },
+  "favourites": {
+    "title": "Ulubione",
+    "add": "Dodaj do ulubionych",
+    "remove": "Usuń z ulubionych"
+  },
+  "graph": {
+    "title": "Mapa powiązań",
+    "short": "Mapa",
+    "empty": "Nie ma jeszcze notatek do pokazania.",
+    "summary_one": "{{count}} notatka i jej linki",
+    "summary_few": "{{count}} notatki i ich linki",
+    "summary_many": "{{count}} notatek i ich linki",
+    "summary_other": "{{count}} notatki i ich linki"
+  },
+  "history": {
+    "open": "Wcześniejsze wersje",
+    "title": "Wcześniejsze wersje: {{title}}",
+    "empty": "Nie ma jeszcze wcześniejszych wersji. Powstają w trakcie pisania, najwyżej jedna na 5 minut.",
+    "restore": "Przywróć tę wersję",
+    "restored": "Przywrócono wcześniejszą wersję. Poprzednia zostaje w historii."
+  },
+  "templates": {
+    "newNote": "Nowa notatka z szablonu",
+    "noteTitle": "Tytuł",
+    "template": "Szablon",
+    "none": "Bez szablonu (pusta notatka)",
+    "hint": "Umieść notatki w folderze Templates, aby ich tu użyć. {{title}} i {{date}} zostaną uzupełnione."
+  },
+  "trash": {
+    "empty": "Kosz jest pusty.",
+    "from": "było w {{path}}",
+    "restore": "Przywróć",
+    "delete": "Usuń na zawsze",
+    "restored": "Przywrócono do {{path}}",
+    "confirmOne": "Usunąć {{name}} na zawsze? Tego nie da się cofnąć.",
+    "confirmAll_one": "Usunąć {{count}} element na zawsze? Tego nie da się cofnąć.",
+    "confirmAll_few": "Usunąć {{count}} elementy na zawsze? Tego nie da się cofnąć.",
+    "confirmAll_many": "Usunąć {{count}} elementów na zawsze? Tego nie da się cofnąć.",
+    "confirmAll_other": "Usunąć {{count}} elementu na zawsze? Tego nie da się cofnąć.",
+    "emptyAll": "Opróżnij kosz"
+  },
+  "update": {
+    "check": "Sprawdź, czy jest nowa wersja",
+    "none": "Masz najnowszą wersję.",
+    "available": "Wersja {{version}} jest gotowa.",
+    "install": "Zainstaluj i uruchom ponownie"
   }
 }

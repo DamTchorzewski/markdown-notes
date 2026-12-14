@@ -13,11 +13,47 @@ import { useTranslation } from "react-i18next";
 import { linkSelection, toggleWrap } from "../editor/commands";
 import { linkCompletions, slashCompletions, tagCompletions, type CompletionSources } from "../editor/completions";
 import { livePreview } from "../editor/livePreview";
-import { listNotes, listTags, readAttachment, readNote, writeNote } from "../lib/ipc";
+import { describeError } from "../lib/errors";
+import {
+  isVaultError,
+  listNotes,
+  listTags,
+  readAttachment,
+  readNote,
+  saveAttachment,
+  unlockNote,
+  writeNote,
+} from "../lib/ipc";
 import { lineOffset, textStats, type TextStats } from "../lib/markdown";
 import { noteTitle } from "../lib/paths";
 import { editorBridge } from "../editor/bridge";
 import { Preview } from "./Preview";
+
+/** Files larger than this are not pasted or dropped into a note (the same limit as reading them back). */
+const MAX_ATTACHMENT = 25 * 1024 * 1024;
+
+async function toBase64(file: Blob): Promise<string> {
+  const url = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve(typeof reader.result === "string" ? reader.result : "");
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("read failed"));
+    };
+    reader.readAsDataURL(file);
+  });
+  return url.slice(url.indexOf(",") + 1);
+}
+
+/** A name for a pasted screenshot, which has none: `Pasted image 2026-12-15 10-30-00.png`. */
+function pastedName(file: File): string {
+  if (file.name && file.name !== "image.png") return file.name;
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "png";
+  return `Pasted image ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}.${ext}`;
+}
 
 /** Milliseconds of quiet typing before the note is saved. */
 export const AUTOSAVE_DELAY = 600;
@@ -60,6 +96,9 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
   const view = useRef<EditorView | null>(null);
   const preview = useRef(new Compartment());
   const [text, setText] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [passphrase, setPassphrase] = useState("");
   const [state, setState] = useState<SaveState>("saved");
   const [stats, setStats] = useState<TextStats & { selected: boolean }>({
     words: 0,
@@ -102,7 +141,9 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
         }
       },
       (error: unknown) => {
-        if (!cancelled) callbacks.current.onError(error);
+        if (cancelled) return;
+        if (isVaultError(error) && error.kind === "locked") setLocked(true);
+        else callbacks.current.onError(error);
       },
     );
     const save = flush.current;
@@ -128,6 +169,26 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
       t: (key) => callbacks.current.tr(key),
     };
     const loadImage = (target: string) => readAttachment(path, target).catch(() => null);
+    /** Pasted or dropped files go to the attachment folder; the note gets a relative link to each. */
+    const attach = async (v: EditorView, files: File[], pos: number) => {
+      const links: string[] = [];
+      for (const file of files) {
+        if (file.size > MAX_ATTACHMENT) {
+          callbacks.current.onError(new Error(callbacks.current.tr("editor.tooLarge", { name: file.name })));
+          continue;
+        }
+        try {
+          const saved = await saveAttachment(path, pastedName(file), await toBase64(file));
+          links.push(saved.markdown);
+        } catch (error) {
+          callbacks.current.onError(error);
+        }
+      }
+      if (links.length === 0) return;
+      const insert = links.join("\n");
+      v.dispatch({ changes: { from: pos, insert }, selection: EditorSelection.cursor(pos + insert.length) });
+      v.focus();
+    };
     const updateStats = (s: EditorState) => {
       const selection = s.selection.ranges.filter((r) => !r.empty);
       const selected = selection.length > 0;
@@ -181,6 +242,21 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
             spellcheck: "true",
           }),
           EditorView.domEventHandlers({
+            paste: (event, v) => {
+              const files = [...(event.clipboardData?.files ?? [])];
+              if (files.length === 0) return false;
+              event.preventDefault();
+              void attach(v, files, v.state.selection.main.head);
+              return true;
+            },
+            drop: (event, v) => {
+              const files = [...(event.dataTransfer?.files ?? [])];
+              if (files.length === 0) return false;
+              event.preventDefault();
+              const pos = v.posAtCoords({ x: event.clientX, y: event.clientY }) ?? v.state.selection.main.head;
+              void attach(v, files, pos);
+              return true;
+            },
             mousedown: (event, v) => {
               if (!(event.ctrlKey || event.metaKey)) return false;
               const link = (event.target as HTMLElement).closest<HTMLElement>(".cm-wikilink");
@@ -285,7 +361,49 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
           {tr(`editor.${state}`)}
         </span>
       </header>
-      {text === null && <p className="muted">{tr("editor.loading")}</p>}
+      {locked && text === null && (
+        <form
+          className="unlock stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            unlockNote(path, passphrase).then(
+              (content) => {
+                setPassphrase("");
+                setLocked(false);
+                setText(content);
+              },
+              (error: unknown) => {
+                setUnlockError(describeError(tr, error));
+              },
+            );
+          }}
+        >
+          <p>{tr("crypto.noteLocked")}</p>
+          <label>
+            {tr("crypto.passphrase")}
+            <input
+              type="password"
+              autoFocus
+              autoComplete="current-password"
+              value={passphrase}
+              onChange={(e) => {
+                setPassphrase(e.target.value);
+              }}
+            />
+          </label>
+          {unlockError && (
+            <p role="alert" className="error">
+              {unlockError}
+            </p>
+          )}
+          <div className="actions">
+            <button type="submit" className="primary">
+              {tr("crypto.unlock")}
+            </button>
+          </div>
+        </form>
+      )}
+      {text === null && !locked && <p className="muted">{tr("editor.loading")}</p>}
       <div className="editor-body">
         <div className="cm-host" ref={host} />
         {mode === "split" && text !== null && <Preview path={path} text={text} onFollow={onFollow} />}

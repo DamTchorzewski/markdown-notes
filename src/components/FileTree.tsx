@@ -59,7 +59,7 @@ export function FileTree(props: Props) {
   const renderNode = (node: TreeNode, depth: number) => {
     const isFolder = node.kind === "folder";
     const open = isFolder && !collapsed.has(node.path);
-    const label = node.kind === "note" ? noteTitle(node.name) : node.name;
+    const label = node.kind === "note" || node.kind === "encrypted" ? noteTitle(node.name) : node.name;
     return (
       <li key={node.path}>
         {renaming === node.path ? (
@@ -101,7 +101,7 @@ export function FileTree(props: Props) {
               }}
             >
               <span aria-hidden="true" className="glyph">
-                {isFolder ? (open ? "▾" : "▸") : node.kind === "note" ? "📝" : "📎"}
+                {isFolder ? (open ? "▾" : "▸") : node.kind === "note" ? "📝" : node.kind === "encrypted" ? "🔒" : "📎"}
               </span>
               {label}
             </button>

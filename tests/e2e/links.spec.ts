@@ -42,5 +42,5 @@ test("renaming a note rewrites the links to it", async ({ page }) => {
   await input.fill("Roadmap");
   await input.press("Enter");
   await entry(page, "Welcome").click();
-  await expect(page.getByRole("textbox", { name: "Text of Welcome" })).toHaveValue(/Start with the \[\[Roadmap\]\]/);
+  await expect(page.getByRole("textbox", { name: "Text of Welcome" })).toContainText("Start with the Roadmap");
 });

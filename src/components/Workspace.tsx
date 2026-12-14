@@ -3,31 +3,62 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { describeError } from "../lib/errors";
+import { noteToHtml, preparePrint } from "../lib/exportHtml";
 import {
   applyTemplate,
+  backupVault,
+  checkUpdate,
+  chooseVaultFolder,
   createFolder,
+  createFromTemplate,
   createNote,
+  decryptNote,
+  encryptNote,
+  encryptVault,
+  exportFile,
+  getSettings,
+  importZip,
+  installUpdate,
   listTemplates,
-  resolveLink,
-  rebuildIndex,
+  lockNow,
+  lockState,
   moveEntry,
+  openDailyNote,
+  openVaultWindow,
+  printWindow,
+  readNote,
+  rebuildIndex,
   renameEntry,
+  resolveLink,
+  toggleFavourite,
   trashEntry,
+  unlockVault,
   VAULT_CHANGED,
+  VAULT_LOCKED,
+  vaultPrefs,
   vaultTree,
+  writeNote,
   type TreeNode,
+  type UpdateInfo,
   type VaultInfo,
+  type VaultPrefs,
 } from "../lib/ipc";
-import { isWithin, nameOf, noteTitle, parentOf, rebase } from "../lib/paths";
+import { isEncryptedNote, isWithin, nameOf, noteTitle, parentOf, rebase } from "../lib/paths";
 import { CommandPalette, type PaletteCommand } from "./CommandPalette";
 import { FileTree } from "./FileTree";
-import { LanguageSelect } from "./LanguageSelect";
+import { GraphView } from "./GraphView";
+import { HistoryDialog } from "./HistoryDialog";
+import { NewNoteDialog } from "./NewNoteDialog";
 import { NoteEditor, type EditorMode } from "./NoteEditor";
 import { NotePanel } from "./NotePanel";
+import { PassphraseDialog } from "./PassphraseDialog";
 import { SearchPanel } from "./SearchPanel";
+import { SettingsDialog } from "./SettingsDialog";
 import { TagPane } from "./TagPane";
+import { TrashPane } from "./TrashPane";
 
-type SideView = "files" | "search" | "tags";
+type SideView = "files" | "search" | "tags" | "trash";
+type Dialog = "settings" | "newNote" | "history" | "encryptNote" | "encryptVault" | null;
 
 const MODES: EditorMode[] = ["live", "split", "source"];
 const MODE_KEY = "markdown-notes.editor-mode";
@@ -62,6 +93,17 @@ export function Workspace({ vault, onClose }: Props) {
   const [mode, setModeState] = useState<EditorMode>(savedMode);
   const [focus, setFocus] = useState(false);
   const [palette, setPalette] = useState<"notes" | "commands" | null>(null);
+  const [graph, setGraph] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState<VaultPrefs | null>(null);
+  /** The whole vault is encrypted and its key is not in memory: show the unlock screen. */
+  const [vaultLocked, setVaultLocked] = useState(vault.encrypted);
+  const [hasKey, setHasKey] = useState(vault.encrypted);
+  /** Bumped to load the open note again from scratch (after a restore, a lock or an unlock). */
+  const [epoch, setEpoch] = useState(0);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
   const setMode = useCallback((next: EditorMode) => {
     localStorage.setItem(MODE_KEY, next);
     setModeState(next);
@@ -77,6 +119,29 @@ export function Workspace({ vault, onClose }: Props) {
     },
     [t],
   );
+
+  useEffect(() => {
+    vaultPrefs().then(setPrefs, showError);
+    lockState().then((state) => {
+      setHasKey(state.hasVaultKey);
+      setVaultLocked(state.hasVaultKey && !state.unlocked);
+    }, showError);
+    void getSettings().then((settings) => {
+      setRecent(settings.recentVaults.filter((path) => path !== vault.path));
+      if (settings.app.checkUpdates) void checkUpdate().then(setUpdate);
+    });
+    const stop = listen(VAULT_LOCKED, () => {
+      void lockState().then((state) => {
+        setVaultLocked(state.hasVaultKey);
+        setEpoch((n) => n + 1);
+      });
+    });
+    return () => {
+      void stop.then((unlisten) => {
+        unlisten();
+      });
+    };
+  }, [showError, vault.path]);
 
   const refresh = useCallback(async () => {
     try {
@@ -102,6 +167,7 @@ export function Workspace({ vault, onClose }: Props) {
   const folders = useMemo(() => (tree ? folderPaths(tree) : []), [tree]);
 
   const openAt = useCallback((path: string, line?: number) => {
+    setGraph(false);
     setOpen(path);
     setJump(line ? { line, n: Date.now() } : null);
   }, []);
@@ -131,8 +197,89 @@ export function Workspace({ vault, onClose }: Props) {
 
   const newNote = () =>
     run(async () => {
-      setOpen(await createNote(targetFolder, null));
+      openAt(await createNote(targetFolder, null));
     });
+
+  const dailyNote = () =>
+    run(async () => {
+      openAt(await openDailyNote());
+    });
+
+  const say = (text: string) => {
+    setMessage({ text, error: false });
+  };
+
+  const exportAs = (kind: "md" | "html" | "pdf") => {
+    const path = openRef.current;
+    if (!path) return;
+    void run(async () => {
+      const text = await readNote(path);
+      const title = noteTitle(path);
+      if (kind === "pdf") {
+        await preparePrint(path, title, text);
+        await printWindow();
+        return;
+      }
+      const content = kind === "md" ? text : await noteToHtml(path, title, text);
+      const saved = await exportFile(title, kind, content);
+      if (saved) say(t("export.saved", { path: saved }));
+    });
+  };
+
+  const backup = () =>
+    void run(async () => {
+      const done = await backupVault(false);
+      if (done) say(t("export.backedUp", { path: done[0], count: done[1] }));
+    });
+
+  const restoreZip = () =>
+    void run(async () => {
+      const count = await importZip(targetFolder);
+      if (count !== null) say(t("export.imported", { count }));
+    });
+
+  const lock = () =>
+    void run(async () => {
+      await lockNow();
+      const state = await lockState();
+      setVaultLocked(state.hasVaultKey);
+      setEpoch((n) => n + 1);
+    });
+
+  const openOtherVault = () =>
+    void run(async () => {
+      const path = await chooseVaultFolder();
+      if (path) await openVaultWindow(path);
+    });
+
+  const favourite = (path: string) =>
+    void run(async () => {
+      setPrefs(await toggleFavourite(path));
+    });
+
+  const encryptOpen = (passphrase: string | null) => {
+    const path = openRef.current;
+    if (!path) return;
+    encryptNote(path, passphrase).then(
+      async (to) => {
+        setDialog(null);
+        setOpen(to);
+        await refresh();
+      },
+      (error: unknown) => {
+        setDialogError(describeError(t, error));
+      },
+    );
+  };
+
+  const decryptOpen = () => {
+    const path = openRef.current;
+    if (!path) return;
+    if (!window.confirm(t("crypto.confirmDecrypt", { title: noteTitle(path) }))) return;
+    void run(async () => {
+      setOpen(await decryptNote(path));
+    });
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -141,6 +288,9 @@ export function Workspace({ vault, onClose }: Props) {
       if (key === "n" && !event.shiftKey) {
         event.preventDefault();
         document.getElementById("new-note")?.click();
+      } else if (key === "d" && event.shiftKey) {
+        event.preventDefault();
+        document.getElementById("daily-note")?.click();
       } else if (key === "f" && event.shiftKey) {
         event.preventDefault();
         setFocus(false);
@@ -247,8 +397,144 @@ export function Workspace({ vault, onClose }: Props) {
           await rebuildIndex();
         }),
     },
+    { id: "daily", label: t("daily.open"), shortcut: "Ctrl+Shift+D", run: () => void dailyNote() },
+    {
+      id: "new-from-template",
+      label: t("templates.newNote"),
+      run: () => {
+        setDialog("newNote");
+      },
+    },
+    {
+      id: "graph",
+      label: t("graph.title"),
+      run: () => {
+        setGraph(true);
+      },
+    },
+    {
+      id: "trash",
+      label: t("side.trash"),
+      run: () => {
+        setFocus(false);
+        setView("trash");
+      },
+    },
+    ...(open
+      ? [
+          {
+            id: "favourite",
+            label: prefs?.favourites.includes(open) ? t("favourites.remove") : t("favourites.add"),
+            run: () => {
+              favourite(open);
+            },
+          },
+          {
+            id: "history",
+            label: t("history.open"),
+            run: () => {
+              setDialog("history");
+            },
+          },
+          {
+            id: "export-md",
+            label: t("export.md"),
+            run: () => {
+              exportAs("md");
+            },
+          },
+          {
+            id: "export-html",
+            label: t("export.html"),
+            run: () => {
+              exportAs("html");
+            },
+          },
+          {
+            id: "export-pdf",
+            label: t("export.pdf"),
+            run: () => {
+              exportAs("pdf");
+            },
+          },
+          isEncryptedNote(open)
+            ? { id: "decrypt", label: t("crypto.decryptNote"), run: decryptOpen }
+            : {
+                id: "encrypt",
+                label: t("crypto.encryptNote"),
+                run: () => {
+                  setDialogError(null);
+                  setDialog("encryptNote");
+                },
+              },
+        ]
+      : []),
+    { id: "backup", label: t("export.backup"), run: backup },
+    { id: "import", label: t("export.import"), run: restoreZip },
+    {
+      id: "encrypt-vault",
+      label: t("crypto.encryptVault"),
+      run: () => {
+        setDialogError(null);
+        setDialog("encryptVault");
+      },
+    },
+    { id: "lock", label: t("crypto.lockNow"), run: lock },
+    {
+      id: "settings",
+      label: t("settings.title"),
+      run: () => {
+        setDialog("settings");
+      },
+    },
+    { id: "other-vault", label: t("vault.openWindow"), run: openOtherVault },
+    ...recent.map((path) => ({
+      id: `vault-${path}`,
+      label: t("vault.openRecentWindow", { name: nameOf(path) }),
+      run: () =>
+        void run(async () => {
+          await openVaultWindow(path);
+        }),
+    })),
+    {
+      id: "check-update",
+      label: t("update.check"),
+      run: () =>
+        void run(async () => {
+          const found = await checkUpdate();
+          setUpdate(found);
+          if (!found) say(t("update.none"));
+        }),
+    },
     { id: "close", label: t("vault.close"), run: onClose },
   ];
+
+  if (vaultLocked) {
+    return (
+      <div className="locked-vault">
+        <PassphraseDialog
+          title={t("crypto.vaultLocked", { name: vault.name })}
+          description={t("crypto.vaultLockedHint")}
+          submitLabel={t("crypto.unlock")}
+          error={dialogError}
+          onSubmit={(passphrase) => {
+            unlockVault(passphrase).then(
+              () => {
+                setDialogError(null);
+                setVaultLocked(false);
+                setEpoch((n) => n + 1);
+                void refresh();
+              },
+              (error: unknown) => {
+                setDialogError(describeError(t, error));
+              },
+            );
+          }}
+          onClose={onClose}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={`workspace${focus ? " focus" : ""}`}>
@@ -264,9 +550,91 @@ export function Workspace({ vault, onClose }: Props) {
           }}
         />
       )}
+      {dialog === "settings" && (
+        <SettingsDialog
+          onClose={() => {
+            setDialog(null);
+          }}
+          onSaved={() => {
+            vaultPrefs().then(setPrefs, showError);
+          }}
+          onError={showError}
+        />
+      )}
+      {dialog === "newNote" && (
+        <NewNoteDialog
+          onClose={() => {
+            setDialog(null);
+          }}
+          onCreate={(title, template) => {
+            setDialog(null);
+            void run(async () => {
+              openAt(await createFromTemplate(targetFolder, title, template));
+            });
+          }}
+        />
+      )}
+      {dialog === "history" && open && (
+        <HistoryDialog
+          path={open}
+          onClose={() => {
+            setDialog(null);
+          }}
+          onRestore={(text) => {
+            setDialog(null);
+            void run(async () => {
+              await writeNote(open, text);
+              setEpoch((n) => n + 1);
+              say(t("history.restored"));
+            });
+          }}
+          onError={showError}
+        />
+      )}
+      {(dialog === "encryptNote" || dialog === "encryptVault") && (
+        <PassphraseDialog
+          create
+          title={dialog === "encryptNote" ? t("crypto.encryptNote") : t("crypto.encryptVault")}
+          description={dialog === "encryptNote" ? t("crypto.encryptNoteHint") : t("crypto.encryptVaultHint")}
+          submitLabel={t("crypto.encrypt")}
+          error={dialogError}
+          onClose={() => {
+            setDialog(null);
+          }}
+          onSubmit={(passphrase) => {
+            if (dialog === "encryptNote") {
+              encryptOpen(passphrase);
+              return;
+            }
+            encryptVault(passphrase).then(
+              async (count) => {
+                setDialog(null);
+                setOpen(null);
+                setHasKey(true);
+                say(t("crypto.vaultEncrypted", { count }));
+                await refresh();
+              },
+              (error: unknown) => {
+                setDialogError(describeError(t, error));
+              },
+            );
+          }}
+        />
+      )}
       <aside className="sidebar" hidden={focus}>
         <header>
           <h2 title={vault.path}>{vault.name}</h2>
+          <button
+            type="button"
+            className="link"
+            aria-label={t("settings.title")}
+            title={t("settings.title")}
+            onClick={() => {
+              setDialog("settings");
+            }}
+          >
+            ⚙
+          </button>
           <button type="button" className="link" onClick={onClose}>
             {t("vault.close")}
           </button>
@@ -283,9 +651,21 @@ export function Workspace({ vault, onClose }: Props) {
           >
             {t("tree.newFolder")}
           </button>
+          <button type="button" id="daily-note" title="Ctrl+Shift+D" onClick={() => void dailyNote()}>
+            {t("daily.today")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={graph}
+            onClick={() => {
+              setGraph((g) => !g);
+            }}
+          >
+            {t("graph.short")}
+          </button>
         </div>
         <div className="side-tabs" role="tablist" aria-label={t("side.label")}>
-          {(["files", "search", "tags"] as const).map((v) => (
+          {(["files", "search", "tags", "trash"] as const).map((v) => (
             <button
               key={v}
               type="button"
@@ -319,6 +699,37 @@ export function Workspace({ vault, onClose }: Props) {
             }}
             onError={showError}
           />
+        )}
+        {view === "trash" && (
+          <TrashPane
+            revision={revision}
+            onRestored={(path) => {
+              say(t("trash.restored", { path }));
+            }}
+            onChanged={() => void refresh()}
+            onError={showError}
+          />
+        )}
+        {view === "files" && prefs && prefs.favourites.length > 0 && (
+          <nav className="panel favourites" aria-label={t("favourites.title")}>
+            <h3>{t("favourites.title")}</h3>
+            <ul>
+              {prefs.favourites.map((path) => (
+                <li key={path}>
+                  <button
+                    type="button"
+                    className="entry"
+                    aria-current={open === path ? "page" : undefined}
+                    onClick={() => {
+                      openAt(path);
+                    }}
+                  >
+                    ★ {noteTitle(path)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
         {view === "files" && tree && (
           <FileTree
@@ -359,16 +770,47 @@ export function Workspace({ vault, onClose }: Props) {
           />
         )}
         <footer>
-          <LanguageSelect />
+          <button type="button" className="link" onClick={lock} hidden={!hasKey}>
+            {t("crypto.lockNow")}
+          </button>
+          <button type="button" className="link" onClick={openOtherVault}>
+            {t("vault.openWindow")}
+          </button>
         </footer>
       </aside>
       <main className="main">
+        {update && (
+          <p role="status" className="notice update">
+            {t("update.available", { version: update.version })}{" "}
+            <button
+              type="button"
+              className="primary"
+              onClick={() =>
+                void run(async () => {
+                  await installUpdate();
+                })
+              }
+            >
+              {t("update.install")}
+            </button>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setUpdate(null);
+              }}
+            >
+              {t("common.later")}
+            </button>
+          </p>
+        )}
         {message && (
           <p role={message.error ? "alert" : "status"} className={message.error ? "error" : "notice"}>
             {message.text}
           </p>
         )}
-        {open && (
+        {graph && <GraphView current={open} revision={revision} onOpen={openAt} onError={showError} />}
+        {open && !graph && (
           <div className="editor-toolbar">
             <div className="segmented" role="group" aria-label={t("editor.modeLabel")}>
               {MODES.map((m) => (
@@ -401,11 +843,59 @@ export function Workspace({ vault, onClose }: Props) {
             >
               {t("palette.open")}
             </button>
+            <button
+              type="button"
+              aria-pressed={prefs?.favourites.includes(open) ?? false}
+              aria-label={t("favourites.title")}
+              title={t("favourites.title")}
+              onClick={() => {
+                favourite(open);
+              }}
+            >
+              {prefs?.favourites.includes(open) ? "★" : "☆"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDialog("history");
+              }}
+            >
+              {t("history.open")}
+            </button>
+            <select
+              aria-label={t("export.label")}
+              value=""
+              onChange={(e) => {
+                const kind = e.target.value as "md" | "html" | "pdf" | "";
+                if (kind) exportAs(kind);
+              }}
+            >
+              <option value="">{t("export.label")}</option>
+              <option value="md">{t("export.md")}</option>
+              <option value="html">{t("export.html")}</option>
+              <option value="pdf">{t("export.pdf")}</option>
+            </select>
+            {isEncryptedNote(open) ? (
+              <button type="button" onClick={decryptOpen}>
+                {t("crypto.decryptNote")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialogError(null);
+                  if (hasKey) encryptOpen(null);
+                  else setDialog("encryptNote");
+                }}
+              >
+                {t("crypto.encryptNote")}
+              </button>
+            )}
           </div>
         )}
-        {open ? (
+        {graph ? null : open ? (
           <NoteEditor
-            key={open}
+            key={`${open}#${epoch}`}
             path={open}
             mode={mode}
             templates={templates}
@@ -427,7 +917,7 @@ export function Workspace({ vault, onClose }: Props) {
           </div>
         )}
       </main>
-      {open && !focus && (
+      {open && !focus && !graph && !isEncryptedNote(open) && (
         <NotePanel
           path={open}
           revision={revision}

@@ -13,10 +13,13 @@ export function join(parent: string, name: string): string {
   return parent ? `${parent}/${name}` : name;
 }
 
-/** The note's title: its file name without `.md`. */
+/** The note's title: its file name without `.md` (or `.md.age` for an encrypted note). */
 export function noteTitle(path: string): string {
-  return nameOf(path).replace(/\.md$/i, "");
+  return nameOf(path).replace(/\.md(\.age)?$/i, "");
 }
+
+/** True for a note encrypted with `age` (`*.md.age`). */
+export const isEncryptedNote = (path: string) => /\.md\.age$/i.test(path);
 
 /** True when `path` is `ancestor` or inside it. */
 export function isWithin(path: string, ancestor: string): boolean {
