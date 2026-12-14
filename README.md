@@ -11,21 +11,24 @@ backlinks, full-text search and optional encryption, in a small desktop app for 
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.100-B7410E?style=flat">
 </p>
 
-> **Status:** in development, private until `v1.0.0`. What works today is in [docs/status.md](docs/status.md); the
-> road to 1.0 is in [docs/plan.md](docs/plan.md).
+> **Status:** feature-complete for most of `v1.0.0`, private until the release. What works and what is left is in
+> [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
 
 ## Features
 
-Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [status](docs/status.md).
-
-- **Tauri 2 desktop shell** with a Rust core library (`vault-core`) that has no UI dependency and its own tests.
-- **Locked-down web view**: the UI may call only the app's own commands; no file-system, shell or HTTP plugin is
-  granted ([ADR 0001](docs/adr/0001-tauri-react-rust-core.md)).
-- **Your folder is the vault**: open any folder, browse its tree, create, rename, drag to move and delete notes and
-  folders; deleted notes go to the vault's `.trash` folder, never straight off the disk.
-- **Autosave with atomic writes**: a crash leaves the old or the new text, never half of it.
-- **Paths are checked in Rust**: nothing the UI asks for can reach outside the vault, symbolic links included.
-- **Polish and English** UI that follows the system language and remembers your choice.
+- **Your folder is the vault**: plain `.md` files you can open anywhere, Obsidian vaults included; deleted notes go
+  to the vault's `.trash` and can be restored.
+- **Four views**: Live Preview, Split, Source and Focus, with GFM tables and task lists, highlighted code with a Copy
+  button, KaTeX math, Mermaid diagrams and callouts; slash commands, word count and reading time.
+- **Linked thinking**: `[[wiki links]]` with autocomplete, backlinks, unlinked mentions, links rewritten on rename,
+  nested tags, favourites, daily notes, templates, front matter properties and a map of links.
+- **Find anything**: full-text search with tag, folder and date filters, a command palette and a quick switcher.
+- **Nothing lost**: autosave with atomic writes, earlier versions with a diff, `.zip` backup and import.
+- **Media and export**: paste or drop images (stored next to your notes), save as `.md`, `.html` or PDF.
+- **Private by design**: lock a note or the whole vault with a password (`age`), auto-lock when idle, no account, no
+  telemetry; the only network call is the optional update check ([docs/privacy.md](docs/privacy.md)).
+- **Quick Capture**: Ctrl+Shift+N from anywhere appends a thought to your inbox note.
+- **Polish and English**, light and dark, keyboard first, tested for WCAG 2.2 AA.
 
 ## About
 
@@ -39,14 +42,15 @@ tags and link autocomplete ([ADR 0002](docs/adr/0002-plain-markdown-files-as-sou
 
 ## Tech stack
 
-|         |                                                                                    |
-| ------- | ---------------------------------------------------------------------------------- |
-| Shell   | Tauri 2 ([ADR 0001](docs/adr/0001-tauri-react-rust-core.md))                       |
-| UI      | React 19, TypeScript (strict), Vite, i18next + react-i18next                       |
-| Core    | Rust 1.100: `crates/vault-core`, `src-tauri` commands                              |
-| Planned | CodeMirror 6, rusqlite + FTS5, notify, `age`, `zip` ([docs/plan.md](docs/plan.md)) |
-| Tests   | Vitest, Playwright + axe-core, `cargo test`                                        |
-| Tooling | pnpm, ESLint, Prettier, rustfmt, clippy, husky, commitlint, git-cliff              |
+|         |                                                                       |
+| ------- | --------------------------------------------------------------------- |
+| Shell   | Tauri 2 ([ADR 0001](docs/adr/0001-tauri-react-rust-core.md))          |
+| UI      | React 19, TypeScript (strict), Vite, i18next + react-i18next          |
+| Core    | Rust 1.100: `crates/vault-core`, `src-tauri` commands                 |
+| Editor  | CodeMirror 6, marked + DOMPurify, KaTeX, Mermaid                      |
+| Data    | rusqlite + FTS5, pulldown-cmark, notify, `age`, `zip`                 |
+| Tests   | Vitest, Playwright + axe-core, `cargo test`                           |
+| Tooling | pnpm, ESLint, Prettier, rustfmt, clippy, husky, commitlint, git-cliff |
 
 Code, comments, documentation and commits are in English; the UI is in English and Polish.
 
@@ -118,6 +122,7 @@ as in the shared `reops/standards` (`git.md`, `workflows.md`, `open-source.md`).
 | [docs/decisions.md](docs/decisions.md)       | index of the ADRs and other decisions       |
 | [docs/testing.md](docs/testing.md)           | the test suites and how to run them         |
 | [docs/privacy.md](docs/privacy.md)           | every network call and what it sends        |
+| [docs/deployment.md](docs/deployment.md)     | releases, installers and the updater key    |
 | [docs/repository.md](docs/repository.md)     | GitHub settings and release secrets (owner) |
 
 ## Contributing

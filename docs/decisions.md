@@ -5,15 +5,16 @@ A changed decision is a new record; the old one gets the status "superseded".
 
 ## Architecture decision records
 
-| #                                                           | Decision                                                   | Status   |
-| ----------------------------------------------------------- | ---------------------------------------------------------- | -------- |
-| [0001](adr/0001-tauri-react-rust-core.md)                   | Tauri 2, React and a Rust core library                     | accepted |
-| [0002](adr/0002-plain-markdown-files-as-source-of-truth.md) | plain Markdown files in an Obsidian-compatible vault       | accepted |
-| [0003](adr/0003-rusqlite-fts5-index.md)                     | rusqlite with SQLite FTS5 as a rebuildable index           | accepted |
-| [0004](adr/0004-notify-watcher-keeps-index-in-sync.md)      | the `notify` watcher keeps the index in sync               | accepted |
-| [0005](adr/0005-codemirror-live-preview.md)                 | CodeMirror 6 with live-preview ViewPlugins                 | accepted |
-| [0006](adr/0006-age-note-encryption.md)                     | per-note encryption with `age`, never our own crypto       | accepted |
-| [0007](adr/0007-tauri-action-releases-and-updater.md)       | tauri-action releases on tags, signed tauri-plugin-updater | accepted |
+| #                                                           | Decision                                                   | Status             |
+| ----------------------------------------------------------- | ---------------------------------------------------------- | ------------------ |
+| [0001](adr/0001-tauri-react-rust-core.md)                   | Tauri 2, React and a Rust core library                     | accepted           |
+| [0002](adr/0002-plain-markdown-files-as-source-of-truth.md) | plain Markdown files in an Obsidian-compatible vault       | accepted           |
+| [0003](adr/0003-rusqlite-fts5-index.md)                     | rusqlite with SQLite FTS5 as a rebuildable index           | accepted           |
+| [0004](adr/0004-notify-watcher-keeps-index-in-sync.md)      | the `notify` watcher keeps the index in sync               | accepted           |
+| [0005](adr/0005-codemirror-live-preview.md)                 | CodeMirror 6 with live-preview ViewPlugins                 | accepted           |
+| [0006](adr/0006-age-note-encryption.md)                     | per-note encryption with `age`, never our own crypto       | superseded by 0008 |
+| [0007](adr/0007-tauri-action-releases-and-updater.md)       | tauri-action releases on tags, signed tauri-plugin-updater | accepted           |
+| [0008](adr/0008-vault-key-and-auto-lock.md)                 | `age` per note or with a vault key, auto-lock when idle    | accepted           |
 
 ## Other decisions
 

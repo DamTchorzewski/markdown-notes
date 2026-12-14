@@ -1,6 +1,6 @@
 # Encrypt notes with the age format, never with our own crypto
 
-Status: accepted
+Status: superseded by [0008](0008-vault-key-and-auto-lock.md)
 Date: 2026-12-14
 
 ## Context
