@@ -1,5 +1,8 @@
 //! The Tauri shell: thin commands over `vault-core`, the app state and the window.
 
+// Tauri commands receive their arguments (AppHandle, State, String) by value.
+#![allow(clippy::needless_pass_by_value)]
+
 mod commands;
 
 /// Starts the app; called by `main.rs` (and by the mobile entry points Tauri generates, unused here).
