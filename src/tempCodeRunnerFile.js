@@ -1,1 +1,0 @@
-console.log("Baza danych SQLite znajduje się w:", dbPath);
