@@ -24,6 +24,7 @@ A changed decision is a new record; the old one gets the status "superseded".
 | 2026-12-14 | UI in Polish and English (i18next + react-i18next), English by default unless the system language is Polish.                                                                                  |
 | 2026-12-14 | No telemetry; the only network call is the optional update check.                                                                                                                             |
 | 2026-12-14 | Tooling per the standards: ESLint + Prettier + husky + commitlint, Dependabot monthly, git-cliff.                                                                                             |
+| 2026-12-14 | `@tauri-apps/api` stays on the minor of the `tauri` crate (`~2.11`); the Tauri CLI refuses to bundle when they differ. Both move together.                                                    |
 | 2026-12-14 | v1.0 scope widened to every owner requirement: views, KaTeX, Mermaid, callouts, slash commands, daily notes, templates, graph, snapshots, multi-vault, whole-vault `age` lock, Quick Capture. |
 | 2026-12-14 | Ctrl/Cmd+K makes a link when text is selected, otherwise opens the command palette (Ctrl/Cmd+P always does).                                                                                  |
 | 2026-12-14 | The FTS5 index adds a `folded` column (`ł` → `l`), because `remove_diacritics` cannot fold `ł`.                                                                                               |
