@@ -22,27 +22,83 @@ search, tags, attachments, export and optional per-note encryption. No account, 
 
 ## Scope of v1.0
 
-**Must-have**
+Everything below is in `v1.0.0`; the milestone that delivers it is in brackets.
 
-1. Open any folder as a **vault**; the file tree (folders, notes, attachments) mirrors the disk; create, rename, move
-   and delete notes and folders; changes made outside the app (another editor, a sync client) appear within a second.
-2. **Editor**: CodeMirror 6 with Markdown highlighting and **live preview** (headings, emphasis, links, images, task
-   lists, code blocks rendered in place, the syntax shown on the cursor's line), autosave, undo across saves.
-3. **Wiki links**: `[[Note]]`, `[[Note|alias]]`, `[[Note#Heading]]`, `![[image.png]]`; autocomplete while typing
-   `[[`; Ctrl/Cmd+click follows a link (creates the note if missing); a rename updates the links that point to it.
-4. **Backlinks** and **unlinked mentions** panel; **full-text search** with ranking and highlighted snippets
-   (`tag:`, `path:` filters); **tags** (`#tag`, nested `#a/b`, front matter `tags:`) with a tag pane.
-5. **Attachments**: paste or drop an image or file, stored in the vault's attachment folder, embedded with `![[...]]`.
-6. **Export / import**: a note or folder to Markdown or HTML; the whole vault to ZIP; import a ZIP or an Obsidian vault
-   (`.obsidian/` left untouched, its attachment folder setting read).
-7. **Encryption** (optional, per note): `age` with a passphrase; an encrypted note is `Note.md.age` on disk and opens
-   with the `age` CLI too.
-8. Polish and English UI (i18next), light and dark theme following the system, keyboard first (command palette,
-   quick switcher), accessible (WCAG 2.2 AA in the web UI).
-9. Installers for Windows (.msi, .exe), macOS (.dmg) and Linux (.AppImage, .deb), built by CI on a tag; signed
-   auto-update.
+**Writing** [M3]
 
-**Not in v1.0**: sync of our own, mobile, plugins, graph view (a `1.x` idea), real-time collaboration.
+- Four views of a note: **Live Preview** (Markdown rendered in place, the syntax shown on the cursor's line),
+  **Split** (source and rendered side by side, scroll kept in step), **Source** (plain Markdown with highlighting) and
+  **Focus / Zen** (no panels, centred text, the current paragraph stands out; Esc leaves it).
+- GitHub Flavored Markdown: tables, task lists (checkboxes toggle with a click), strikethrough, autolinks; fenced code
+  blocks with syntax highlighting and a **Copy** button; **KaTeX** math (`$…$`, `$$…$$`); **Mermaid** diagrams
+  (` ```mermaid `); **callouts** `> [!NOTE]`, `[!TIP]`, `[!WARNING]` … as in Obsidian and GitHub.
+- **Slash commands** at the start of a line or after a space: `/table`, `/code`, `/date`, `/callout`, `/heading`,
+  `/task`, `/math`, `/mermaid`, `/template`.
+- Shortcuts: Ctrl/Cmd+B bold, Ctrl/Cmd+I italic, Ctrl/Cmd+K **with a selection** makes it a link (without a selection
+  Ctrl/Cmd+K opens the command palette, as in many editors), Ctrl/Cmd+S saves at once.
+- Status bar: words, characters and reading time (200 words a minute) of the note or the selection.
+- Autosave (600 ms after typing stops), atomic writes, undo across saves.
+
+**Knowledge base (PKM)** [M2, M4]
+
+- Folder tree mirroring the disk: create, rename, move (drag and drop), delete to the vault's `.trash`; **trash view
+  with restore** and "empty trash" [M1, M4].
+- **Tags** `#tag`, nested `#a/b`, front matter `tags:`; tag pane with counts (a parent counts its children) [M2].
+- **Favourites** (pinned notes and folders, stored per vault in the app settings) [M4].
+- `[[Wiki links]]`, `[[Note|alias]]`, `[[Note#Heading]]`, `![[image.png]]`: **autocomplete** after `[[`;
+  Ctrl/Cmd+click follows a link (creates the note when missing); a **rename or move rewrites the links** [M2, M3].
+- **Backlinks** and **unlinked mentions** of the open note [M2].
+- **Daily notes**: one click or Ctrl/Cmd+Shift+D opens today's note (`Daily/2026-12-14.md`, folder and date format
+  configurable), created from the daily template when missing [M4].
+- **Templates**: notes in the vault's `Templates/` folder; variables `{{date}}`, `{{time}}`, `{{title}}`,
+  `{{date:YYYY-MM-DD}}`; "New note from template" and `/template` [M4].
+- **YAML front matter**: shown as a properties panel (tags, aliases, any key), kept byte-exact on save [M4].
+- **Graph view**: notes as dots, resolved links as lines, sized by incoming links; filter by folder or tag, click opens
+  the note; local graph of the open note [M4].
+- **Snapshots (version history)**: a copy of a note is kept before each save that follows a pause (at most one every
+  5 minutes, last 50 per note, in the app data folder, never in the vault); a history panel shows them with a diff
+  and restores one [M4].
+
+**Navigation** [M2, M3]
+
+- **Command palette** Ctrl/Cmd+P (and Ctrl/Cmd+K without a selection): every action by name, with its shortcut.
+- **Quick switcher** Ctrl/Cmd+O: notes by title, alias and path, fuzzy, recent first.
+- **Full-text search** (SQLite FTS5, BM25, `żółw` found by `zolw`) with filters for **tags**, **folders** and the
+  **modified date**, **highlighted snippets**; Ctrl/Cmd+Shift+F [M2].
+- **Outline** H1–H6 of the open note; a click jumps to the heading [M2].
+
+**Media, export and vaults** [M5]
+
+- **Paste or drag and drop** images and files: stored in the vault's `assets/` folder (configurable; Obsidian's
+  attachment setting is read when present) with a free name, inserted as a **relative** Markdown link
+  (`![](assets/image.png)`); embeds rendered in the preview.
+- **Export** a note to **.md** (with its attachments), **.html** (self-contained, styles inlined, math and diagrams
+  pre-rendered) and **.pdf** (the rendered note through the system print dialog's "Save as PDF"); a **full .zip
+  backup** of the vault (hidden folders `.obsidian`, `.trash` optional); import a .zip.
+- **Open an Obsidian vault** as it is: `.obsidian/` left untouched, wiki links, callouts, front matter and the
+  attachment folder understood.
+- **Multiple vaults**: a vault switcher with the recent vaults, each with its own index, settings and favourites;
+  "Open in new window" for a second vault.
+
+**Security** [M6]
+
+- **Encrypt a note** with a passphrase using **`age`** (the `age` crate, scrypt recipient): `Note.md.age` on disk,
+  readable with the `age` CLI; never our own crypto.
+- **Encrypt the whole vault**: every note becomes `.md.age` under one vault passphrase; while unlocked the plaintext
+  lives only in memory (the index of such a vault is kept in memory, never on disk).
+- **Auto-lock on idle** (default 10 minutes, configurable, also on sleep / screen lock): keys and plaintext are dropped
+  and the lock screen returns. No passphrase recovery: the plan and the UI say so plainly.
+
+**App** [M7]
+
+- **Quick Capture**: a global hotkey (Ctrl/Cmd+Shift+N, configurable) opens a small window from anywhere; the text
+  is appended to `Inbox.md` (or a new note in `Inbox/`) of the current vault, with the time.
+- Polish and English UI (i18next), light and dark theme following the system, keyboard first, accessible (WCAG 2.2 AA
+  in the web UI).
+- Installers for Windows (.msi, .exe), macOS (.dmg) and Linux (.AppImage, .deb), built by CI on a tag; **Tauri updater**
+  with signed updates.
+
+**Not in v1.0**: sync of our own, mobile, plugins, real-time collaboration, a WYSIWYG editor without Markdown.
 
 ## Architecture
 
@@ -64,18 +120,19 @@ markdown-notes/
 
 ## Milestones
 
-Each milestone is one working branch and one pull request into `develop`; a `v0.y.0` tag may follow any of them.
+Each milestone is one working branch; several may share one pull request into `develop` (few PRs, standards
+`git.md`). A `v0.y.0` tag may follow any of them.
 
-| #   | Milestone            | Done when                                                                                                                                                                                                                          |
-| --- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M0  | bootstrap            | the Electron prototype is gone; Tauri 2 + React + TS app starts; Rust workspace with `vault-core`; ESLint, Prettier, husky, commitlint, Vitest, clippy, rustfmt, cargo test; CI and Build workflows; community files; README; docs |
-| M1  | vault and notes      | open a folder, file tree, create / rename / move / delete notes and folders, plain editor with autosave, path safety tests, PL/EN, settings remembered                                                                             |
-| M2  | index, search, links | SQLite FTS5 index, link / tag / heading parser, backlinks, search panel with snippets, watcher keeps the index in sync with outside changes, rename rewrites links                                                                 |
-| M3  | editor               | CodeMirror 6 live preview, `[[` and `#` autocomplete, follow links, quick switcher, command palette, themes                                                                                                                        |
-| M4  | attachments and tags | paste / drop images and files, `![[...]]` embeds rendered, tag pane with nested tags, front matter                                                                                                                                 |
-| M5  | export and import    | Markdown / HTML export, vault ZIP (the `zip` crate), import ZIP and Obsidian vault                                                                                                                                                 |
-| M6  | encryption           | encrypt / decrypt a note with `age` (passphrase), locked notes left out of the index, interop test with the `age` CLI                                                                                                              |
-| M7  | release `v1.0.0`     | `release.yml` with `tauri-action` builds all installers on a `v*` tag, updater signed, README hero GIF and screenshots, e2e of the main flows, the launch checklist                                                                |
+| #   | Milestone                | Done when                                                                                                                                                                                                                          |
+| --- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | bootstrap                | the Electron prototype is gone; Tauri 2 + React + TS app starts; Rust workspace with `vault-core`; ESLint, Prettier, husky, commitlint, Vitest, clippy, rustfmt, cargo test; CI and Build workflows; community files; README; docs |
+| M1  | vault and notes          | open a folder, file tree, create / rename / move / delete notes and folders, plain editor with autosave, path safety tests, PL/EN, settings remembered                                                                             |
+| M2  | index, search, links     | SQLite FTS5 index, link / tag / heading parser, backlinks and unlinked mentions, search with tag / folder / date filters and snippets, tag pane, outline, watcher keeps the index in sync, rename rewrites links                   |
+| M3  | editor and navigation    | CodeMirror 6 with Live Preview / Split / Source / Focus, GFM, code highlighting + copy, KaTeX, Mermaid, callouts, slash commands, shortcuts, counters, `[[` autocomplete, follow links, command palette, quick switcher            |
+| M4  | knowledge base           | favourites, trash view with restore, daily notes, templates, front matter panel, graph view, snapshots with restore                                                                                                                |
+| M5  | media, export and vaults | paste / drop to `assets/` with relative links, export .md / .html / .pdf, .zip backup and import, Obsidian vaults, vault switcher and a second window                                                                              |
+| M6  | encryption               | `age` per note and for the whole vault, in-memory index of an encrypted vault, auto-lock on idle, interop test with the `age` CLI                                                                                                  |
+| M7  | release `v1.0.0`         | Quick Capture hotkey and window, `release.yml` with `tauri-action` for all installers on a `v*` tag, signed updater, README hero GIF and screenshots, e2e of the main flows, the launch checklist                                  |
 
 ## Tests
 
