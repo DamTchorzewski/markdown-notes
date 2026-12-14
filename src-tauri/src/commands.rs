@@ -2,6 +2,7 @@
 //! every one has a twin in `src/dev/fake-backend.ts`. The vault is the one open in the calling window.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -165,7 +166,10 @@ pub fn open_vault_window(app: tauri::AppHandle, path: String) -> CommandResult<(
         let _ = existing.set_focus();
         return Ok(());
     }
-    let encoded: String = path.bytes().map(|b| format!("%{b:02X}")).collect();
+    let encoded = path.bytes().fold(String::new(), |mut out, b| {
+        let _ = write!(out, "%{b:02X}");
+        out
+    });
     tauri::WebviewWindowBuilder::new(
         &app,
         label,

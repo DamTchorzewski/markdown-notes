@@ -95,15 +95,12 @@ impl AppState {
     pub fn set_open(&self, window: &str, open: Option<(OpenVault, String)>) {
         let mut guard = self.open.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut paths = self.paths.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        match open {
-            Some((vault, path)) => {
-                guard.insert(window.to_owned(), vault);
-                paths.insert(window.to_owned(), path);
-            }
-            None => {
-                guard.remove(window);
-                paths.remove(window);
-            }
+        if let Some((vault, path)) = open {
+            guard.insert(window.to_owned(), vault);
+            paths.insert(window.to_owned(), path);
+        } else {
+            guard.remove(window);
+            paths.remove(window);
         }
     }
 
