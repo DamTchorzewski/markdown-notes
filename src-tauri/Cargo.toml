@@ -19,6 +19,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 serde.workspace = true
 serde_json.workspace = true
 vault-core = { path = "../crates/vault-core" }
