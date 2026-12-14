@@ -31,3 +31,19 @@ export function blockExternalRequests(page: Page): { check: () => void } {
     },
   };
 }
+
+/** Opens the in-memory demo vault of src/dev/fake-backend.ts through the welcome screen. */
+export async function openDemoVault(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open a folder as a vault" }).click();
+  await expect(page.getByRole("navigation", { name: "Notes and folders" })).toBeVisible();
+}
+
+export function tree(page: Page) {
+  return page.getByRole("navigation", { name: "Notes and folders" });
+}
+
+/** The tree button of a note or folder, by its shown name. */
+export function entry(page: Page, name: string) {
+  return tree(page).getByRole("button", { name, exact: true });
+}
