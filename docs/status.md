@@ -2,16 +2,16 @@
 
 What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-15.
 
-| #   | Milestone                | State                                               |
-| --- | ------------------------ | --------------------------------------------------- |
-| M0  | bootstrap                | done                                                |
-| M1  | vault and notes          | done                                                |
-| M2  | index, search, links     | done                                                |
-| M3  | editor and navigation    | done                                                |
-| M4  | knowledge base           | done, except the graph filters (see "Left for 1.0") |
-| M5  | media, export and vaults | done                                                |
-| M6  | encryption               | done, except the in-memory index of a locked vault  |
-| M7  | release `v1.0.0`         | workflow ready; waits for the owner's updater key   |
+| #   | Milestone                | State                                              |
+| --- | ------------------------ | -------------------------------------------------- |
+| M0  | bootstrap                | done                                               |
+| M1  | vault and notes          | done                                               |
+| M2  | index, search, links     | done                                               |
+| M3  | editor and navigation    | done                                               |
+| M4  | knowledge base           | done                                               |
+| M5  | media, export and vaults | done                                               |
+| M6  | encryption               | done, except the in-memory index of a locked vault |
+| M7  | release `v1.0.0`         | workflow ready; waits for the owner's updater key  |
 
 ## Works
 
@@ -33,7 +33,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - **Knowledge base**: nested tags, favourites, trash with restore and "delete for good" after a confirmation,
   backlinks and unlinked mentions, links rewritten on rename or move, daily notes (Ctrl+Shift+D, folder, name format
   and template in the settings), templates with `{{title}}`, `{{date}}`, `{{time}}`, `{{date:FORMAT}}`, front matter
-  properties panel, map of links (the open note and its neighbours highlighted), earlier versions (at most one per 5
+  properties panel, map of links (filters by folder and tag, local graph of the open note), earlier versions (at most one per 5
   minutes, 50 per note, outside the vault) with a line diff and restore.
 - **Media and export**: paste or drop images and files into a note (stored in the attachment folder, relative link);
   save a note as `.md`, as a self-contained `.html` or as PDF (print dialog); `.zip` backup of the vault and import
@@ -50,8 +50,6 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 
 ## Left for 1.0
 
-- Map of links: filters by folder or tag and a "local graph" of the open note (today: all notes, the open one and its
-  neighbours highlighted).
 - Locked vault: full-text search and backlinks while unlocked (an index kept in memory); today encrypted notes are
   left out of the index.
 - Auto-lock on sleep or screen lock (today: after the idle time only).
