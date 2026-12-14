@@ -4,7 +4,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 
 | #   | Milestone            | State       |
 | --- | -------------------- | ----------- |
-| M0  | bootstrap            | not started |
+| M0  | bootstrap            | done        |
 | M1  | vault and notes      | not started |
 | M2  | index, search, links | not started |
 | M3  | editor               | not started |
@@ -13,4 +13,15 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 | M6  | encryption           | not started |
 | M7  | release `v1.0.0`     | not started |
 
-The repository still holds the Electron prototype of `Notes-app` until M0 replaces it.
+## Works
+
+- The Tauri 2 app starts with the React UI (welcome screen, Polish and English, light and dark).
+- `vault-core` and `src-tauri` form one Cargo workspace; `app_info` is the first command.
+- Checks: Prettier, ESLint (strict, type-checked), `tsc`, Vitest, rustfmt, clippy (`-D warnings`, pedantic),
+  `cargo test`, Playwright + axe; CI and the Linux build on GitHub Actions.
+- The Electron prototype of `Notes-app` is removed; its history stays in git.
+
+## Waits for the owner
+
+- GitHub settings, labels and the release secrets from [repository.md](repository.md).
+- Switching the repository to public at the launch.

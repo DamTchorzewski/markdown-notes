@@ -66,16 +66,16 @@ markdown-notes/
 
 Each milestone is one working branch and one pull request into `develop`; a `v0.y.0` tag may follow any of them.
 
-| #   | Milestone              | Done when                                                                                                         |
-| --- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| M0  | bootstrap              | the Electron prototype is gone; Tauri 2 + React + TS app starts; Rust workspace with `vault-core`; ESLint, Prettier, husky, commitlint, Vitest, clippy, rustfmt, cargo test; CI and Build workflows; community files; README; docs |
-| M1  | vault and notes        | open a folder, file tree, create / rename / move / delete notes and folders, plain editor with autosave, path safety tests, PL/EN, settings remembered |
-| M2  | index, search, links   | SQLite FTS5 index, link / tag / heading parser, backlinks, search panel with snippets, watcher keeps the index in sync with outside changes, rename rewrites links |
-| M3  | editor                 | CodeMirror 6 live preview, `[[` and `#` autocomplete, follow links, quick switcher, command palette, themes         |
-| M4  | attachments and tags   | paste / drop images and files, `![[...]]` embeds rendered, tag pane with nested tags, front matter                  |
-| M5  | export and import      | Markdown / HTML export, vault ZIP (the `zip` crate), import ZIP and Obsidian vault                                 |
-| M6  | encryption             | encrypt / decrypt a note with `age` (passphrase), locked notes left out of the index, interop test with the `age` CLI |
-| M7  | release `v1.0.0`       | `release.yml` with `tauri-action` builds all installers on a `v*` tag, updater signed, README hero GIF and screenshots, e2e of the main flows, the launch checklist |
+| #   | Milestone            | Done when                                                                                                                                                                                                                          |
+| --- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | bootstrap            | the Electron prototype is gone; Tauri 2 + React + TS app starts; Rust workspace with `vault-core`; ESLint, Prettier, husky, commitlint, Vitest, clippy, rustfmt, cargo test; CI and Build workflows; community files; README; docs |
+| M1  | vault and notes      | open a folder, file tree, create / rename / move / delete notes and folders, plain editor with autosave, path safety tests, PL/EN, settings remembered                                                                             |
+| M2  | index, search, links | SQLite FTS5 index, link / tag / heading parser, backlinks, search panel with snippets, watcher keeps the index in sync with outside changes, rename rewrites links                                                                 |
+| M3  | editor               | CodeMirror 6 live preview, `[[` and `#` autocomplete, follow links, quick switcher, command palette, themes                                                                                                                        |
+| M4  | attachments and tags | paste / drop images and files, `![[...]]` embeds rendered, tag pane with nested tags, front matter                                                                                                                                 |
+| M5  | export and import    | Markdown / HTML export, vault ZIP (the `zip` crate), import ZIP and Obsidian vault                                                                                                                                                 |
+| M6  | encryption           | encrypt / decrypt a note with `age` (passphrase), locked notes left out of the index, interop test with the `age` CLI                                                                                                              |
+| M7  | release `v1.0.0`     | `release.yml` with `tauri-action` builds all installers on a `v*` tag, updater signed, README hero GIF and screenshots, e2e of the main flows, the launch checklist                                                                |
 
 ## Tests
 

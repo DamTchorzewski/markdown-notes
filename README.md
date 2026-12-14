@@ -1,0 +1,133 @@
+<h1 align="center">Markdown Notes</h1>
+
+<p align="center"><b>Local-first notes as plain Markdown files in a folder you own: live preview, wiki links and
+backlinks, full-text search and optional encryption, in a small desktop app for Windows, macOS and Linux.</b></p>
+
+<p align="center">
+  <a href="https://github.com/DamTchorzewski/markdown-notes/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/markdown-notes/build.yml?branch=main&style=flat&label=build"></a>
+  <a href="https://github.com/DamTchorzewski/markdown-notes/releases"><img alt="Release" src="https://img.shields.io/github/v/release/DamTchorzewski/markdown-notes?style=flat&include_prereleases"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat"></a>
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-1.100-B7410E?style=flat">
+</p>
+
+> **Status:** in development, private until `v1.0.0`. What works today is in [docs/status.md](docs/status.md); the
+> road to 1.0 is in [docs/plan.md](docs/plan.md).
+
+## Features
+
+Built and tested so far; the rest of 1.0 is in the [plan](docs/plan.md) and [status](docs/status.md).
+
+- **Tauri 2 desktop shell** with a Rust core library (`vault-core`) that has no UI dependency and its own tests.
+- **Locked-down web view**: the UI may call only the app's own commands; no file-system, shell or HTTP plugin is
+  granted ([ADR 0001](docs/adr/0001-tauri-react-rust-core.md)).
+- **Polish and English** UI that follows the system language and remembers your choice.
+
+## About
+
+Markdown Notes keeps every note as a `.md` file in an ordinary folder (a _vault_), readable by any editor and by
+Obsidian. The app adds what plain files lack, from an index it can always rebuild from those files: search, backlinks,
+tags and link autocomplete ([ADR 0002](docs/adr/0002-plain-markdown-files-as-source-of-truth.md)).
+
+- **Local-first**: no account, no cloud of ours, no telemetry ([docs/privacy.md](docs/privacy.md)).
+- **No lock-in**: delete the app and your notes are exactly where and what they were.
+- This repository was the Electron prototype `Notes-app` (2025); it was renamed and rebuilt on 2026-12-14.
+
+## Tech stack
+
+|         |                                                                                    |
+| ------- | ---------------------------------------------------------------------------------- |
+| Shell   | Tauri 2 ([ADR 0001](docs/adr/0001-tauri-react-rust-core.md))                       |
+| UI      | React 19, TypeScript (strict), Vite, i18next + react-i18next                       |
+| Core    | Rust 1.100: `crates/vault-core`, `src-tauri` commands                              |
+| Planned | CodeMirror 6, rusqlite + FTS5, notify, `age`, `zip` ([docs/plan.md](docs/plan.md)) |
+| Tests   | Vitest, Playwright + axe-core, `cargo test`                                        |
+| Tooling | pnpm, ESLint, Prettier, rustfmt, clippy, husky, commitlint, git-cliff              |
+
+Code, comments, documentation and commits are in English; the UI is in English and Polish.
+
+## Quick start
+
+```bash
+git clone https://github.com/DamTchorzewski/markdown-notes && cd markdown-notes
+pnpm install
+pnpm app        # the desktop app (tauri dev); `pnpm dev` runs the UI alone in a browser with a fake vault
+```
+
+Requirements: Node 22 (`.nvmrc`), pnpm 11 (`packageManager`), Rust via rustup (`rust-toolchain.toml`) and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) of your system.
+
+## Scripts
+
+| Script              | Does                                                        |
+| ------------------- | ----------------------------------------------------------- |
+| `pnpm app`          | the desktop app with hot reload (`tauri dev`)               |
+| `pnpm dev`          | the UI alone in a browser, with the in-memory fake backend  |
+| `pnpm format`       | Prettier and `cargo fmt`                                    |
+| `pnpm format:check` | the same, verify only                                       |
+| `pnpm lint`         | ESLint (type-checked) and `cargo clippy -D warnings`        |
+| `pnpm typecheck`    | `tsc -b`                                                    |
+| `pnpm test`         | Vitest and `cargo test`                                     |
+| `pnpm test:e2e`     | Playwright and axe against the built UI                     |
+| `pnpm check`        | `format:check`, `lint`, `typecheck`, `test`                 |
+| `pnpm build`        | the UI into `dist/`                                         |
+| `pnpm build:app`    | installers for the current OS into `target/release/bundle/` |
+| `pnpm changelog`    | `CHANGELOG.md` from the commits (git-cliff)                 |
+
+## Configuration
+
+Markdown Notes reads no environment variables; everything is in the app's settings
+([docs/architecture.md](docs/architecture.md#data-locations)).
+
+## Structure
+
+```
+src/                    React UI
+  App.tsx               ★ the window's content
+  lib/ipc.ts            ★ typed wrappers of the Rust commands
+  locales/              ★ en.json, pl.json
+  dev/fake-backend.ts   in-memory commands for the browser and the e2e tests
+src-tauri/              the Tauri app: commands, config, capabilities, icons
+crates/vault-core/      ★ the core library (no Tauri)
+tests/e2e/              Playwright specs
+docs/                   documentation, ADRs in docs/adr/
+```
+
+## Branches and workflows
+
+Work happens on `<type>/<topic>` branches merged into `develop` and released into `main`, with Conventional Commits,
+as in the shared `reops/standards` (`git.md`, `workflows.md`, `open-source.md`). CI is
+[ci.yml](.github/workflows/ci.yml), builds are [build.yml](.github/workflows/build.yml).
+
+**Departures from the standards (and why)**
+
+- No `deploy.yml` and no `weekly.yml`: nothing is hosted; installers are built from tags.
+- No phone project in the e2e tests: the desktop window has a minimum size of 720 × 480.
+
+## Documentation
+
+| Document                                     | Covers                                      |
+| -------------------------------------------- | ------------------------------------------- |
+| [docs/plan.md](docs/plan.md)                 | scope of 1.0, milestones                    |
+| [docs/status.md](docs/status.md)             | what works now                              |
+| [docs/architecture.md](docs/architecture.md) | crates, commands, data locations, security  |
+| [docs/decisions.md](docs/decisions.md)       | index of the ADRs and other decisions       |
+| [docs/testing.md](docs/testing.md)           | the test suites and how to run them         |
+| [docs/privacy.md](docs/privacy.md)           | every network call and what it sends        |
+| [docs/repository.md](docs/repository.md)     | GitHub settings and release secrets (owner) |
+
+## Contributing
+
+See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Issues labelled `good first issue` are a good start.
+
+## License
+
+[MIT](LICENSE) © 2025 DamReboot IT Damian Chabracki.
+
+---
+
+<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a></p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/engineered-dark.svg"><img src="docs/images/damreboot/engineered-light.svg" alt="" height="33" align="middle"></picture> Engineered by <b>Damian Chabracki</b> (DamReboot IT)
+</p>
