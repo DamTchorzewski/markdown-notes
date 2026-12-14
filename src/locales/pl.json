@@ -234,11 +234,14 @@
   "graph": {
     "title": "Mapa powiązań",
     "short": "Mapa",
-    "empty": "Nie ma jeszcze notatek do pokazania.",
+    "empty": "Brak notatek do pokazania.",
     "summary_one": "{{count}} notatka i jej linki",
     "summary_few": "{{count}} notatki i ich linki",
     "summary_many": "{{count}} notatek i ich linki",
-    "summary_other": "{{count}} notatki i ich linki"
+    "summary_other": "{{count}} notatki i ich linki",
+    "tag": "Tag",
+    "anyTag": "Dowolny tag",
+    "local": "Tylko otwarta notatka i jej powiązania"
   },
   "history": {
     "open": "Wcześniejsze wersje",

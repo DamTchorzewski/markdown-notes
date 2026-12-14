@@ -817,7 +817,9 @@ export function Workspace({ vault, onClose }: Props) {
             {message.text}
           </p>
         )}
-        {graph && <GraphView current={open} revision={revision} onOpen={openAt} onError={showError} />}
+        {graph && (
+          <GraphView folders={folders} current={open} revision={revision} onOpen={openAt} onError={showError} />
+        )}
         {open && !graph && (
           <div className="editor-toolbar">
             <div className="segmented" role="group" aria-label={t("editor.modeLabel")}>

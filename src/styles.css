@@ -972,13 +972,39 @@ button.danger {
 /* Map of links */
 
 .graph {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.graph-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.graph-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.graph-filters label.check {
+  flex-direction: row;
+  align-items: center;
+}
+
+.graph svg {
   flex: 1;
   min-height: 0;
 }
 
 .graph svg {
   width: 100%;
-  height: 100%;
 }
 
 .graph line {
