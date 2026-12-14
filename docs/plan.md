@@ -134,6 +134,20 @@ Each milestone is one working branch; several may share one pull request into `d
 | M6  | encryption               | `age` per note and for the whole vault, in-memory index of an encrypted vault, auto-lock on idle, interop test with the `age` CLI                                                                                                  |
 | M7  | release `v1.0.0`         | Quick Capture hotkey and window, `release.yml` with `tauri-action` for all installers on a `v*` tag, signed updater, README hero GIF and screenshots, e2e of the main flows, the launch checklist                                  |
 
+## Standards gaps
+
+Checked against `reops/standards` on 2026-12-15; closed in the M3–M7 pull request unless marked otherwise.
+
+| Standard                     | Gap                                                      | State                      |
+| ---------------------------- | -------------------------------------------------------- | -------------------------- |
+| `open-source.md` release.yml | no release workflow                                      | added                      |
+| `env.md`                     | no `.env.example` with the release names                 | added (names only)         |
+| `docs.md`                    | no `deployment.md` with the variables                    | added                      |
+| `open-source.md` ADRs        | whole-vault encryption had no record                     | ADR 0008 supersedes 0006   |
+| `docs.md` / `privacy.md`     | the update check was not listed                          | listed                     |
+| `open-source.md` changelog   | no `CHANGELOG.md`                                        | made by the release commit |
+| `open-source.md` launch      | hero GIF, screenshots, social preview, public visibility | open (owner, at 1.0)       |
+
 ## Tests
 
 - Rust: unit tests next to the code and integration tests in `crates/vault-core/tests/` on temporary vaults

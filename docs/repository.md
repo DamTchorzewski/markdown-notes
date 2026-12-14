@@ -56,13 +56,13 @@ General → Danger Zone → Change visibility → Public, and add the repository
 
 ## Release secrets and certificates (owner, before the first `v*` tag)
 
-The release workflow arrives in M7 ([ADR 0007](adr/0007-tauri-action-releases-and-updater.md)).
+The release workflow is [release.yml](../.github/workflows/release.yml); the steps are in [deployment.md](deployment.md).
 
 - [ ] **Updater key pair** (required for auto-update): run `pnpm tauri signer generate -w ~/.tauri/markdown-notes.key`
       on your machine, keep the private key and its password in your password manager, then:
   - Settings → Secrets and variables → Actions → New repository secret: `TAURI_SIGNING_PRIVATE_KEY` (the content of
     the `.key` file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`;
-  - give the public key (the `.key.pub` content) to the session that builds M7: it goes into
+  - put the public key (the `.key.pub` content) into
     `src-tauri/tauri.conf.json` → `plugins.updater.pubkey`. Losing the private key means existing installs can no
     longer update.
 - [ ] **Windows code signing** (optional for `0.x`, removes the SmartScreen warning): an OV/EV certificate or Azure
