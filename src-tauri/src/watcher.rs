@@ -20,7 +20,7 @@ pub struct VaultWatcher {
 }
 
 /// Starts watching `root`; `None` when the OS refuses (the app then works without outside updates).
-pub fn watch(app: AppHandle, root: PathBuf) -> Option<VaultWatcher> {
+pub fn watch(app: AppHandle, label: String, root: PathBuf) -> Option<VaultWatcher> {
     let (tx, rx) = mpsc::channel::<PathBuf>();
     let mut watcher = notify::recommended_watcher(move |result: notify::Result<notify::Event>| {
         if let Ok(event) = result
@@ -39,19 +39,20 @@ pub fn watch(app: AppHandle, root: PathBuf) -> Option<VaultWatcher> {
             while let Ok(next) = rx.recv_timeout(QUIET) {
                 batch.insert(next);
             }
-            apply(&app, &root, &batch);
+            apply(&app, &label, &root, &batch);
         }
     });
     Some(VaultWatcher { _watcher: watcher })
 }
 
-fn apply(app: &AppHandle, root: &Path, batch: &BTreeSet<PathBuf>) {
+fn apply(app: &AppHandle, label: &str, root: &Path, batch: &BTreeSet<PathBuf>) {
     let state = app.state::<AppState>();
-    let changed = state.with_open(|open| {
-        if open.vault.root() != root {
-            return Ok(Vec::new());
+    let mut changed = Vec::new();
+    // Not `with_open`: an outside change is not the user's activity and must not delay the auto-lock.
+    state.for_each_open(|window, open| {
+        if window != label || open.vault.root() != root {
+            return;
         }
-        let mut changed = Vec::new();
         let mut full_sync = false;
         for path in batch {
             let Some(rel) = open.vault.relative(path) else { continue };
@@ -59,20 +60,17 @@ fn apply(app: &AppHandle, root: &Path, batch: &BTreeSet<PathBuf>) {
                 continue;
             }
             if vault_core::names::is_note_name(&rel) {
-                open.index.refresh(&open.vault, &rel)?;
+                let _ = open.index.refresh(&open.vault, &rel);
             } else {
                 full_sync = true;
             }
             changed.push(rel);
         }
         if full_sync {
-            open.index.sync(&open.vault)?;
+            let _ = open.index.sync(&open.vault);
         }
-        Ok(changed)
     });
-    if let Ok(changed) = changed
-        && !changed.is_empty()
-    {
-        let _ = app.emit("vault://changed", changed);
+    if !changed.is_empty() {
+        let _ = app.emit_to(label, "vault://changed", changed);
     }
 }
