@@ -1,5 +1,7 @@
-//! The app's own settings (not the vault's): the recent vaults. Stored as JSON in the OS app-config folder.
+//! The app's own settings (kept out of the vault): recent vaults, per-vault preferences (favourites, daily notes,
+//! templates) and app preferences. Stored as JSON in the OS app-config folder.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -18,6 +20,61 @@ pub struct Settings {
     pub recent_vaults: Vec<String>,
     /// The vault reopened at start, if it still exists.
     pub last_vault: Option<String>,
+    /// Preferences of each vault, by its absolute path.
+    pub vaults: BTreeMap<String, VaultPrefs>,
+    pub app: AppPrefs,
+}
+
+/// What belongs to one vault but is not part of its files.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VaultPrefs {
+    /// Pinned notes and folders (vault paths), in the order they were added.
+    pub favourites: Vec<String>,
+    pub daily_folder: String,
+    /// `YYYY-MM-DD` tokens (see `templates::format_moment`).
+    pub daily_format: String,
+    pub daily_template: Option<String>,
+    pub templates_folder: String,
+    /// Where Quick Capture appends: a note path.
+    pub inbox: String,
+}
+
+impl Default for VaultPrefs {
+    fn default() -> Self {
+        Self {
+            favourites: Vec::new(),
+            daily_folder: "Daily".into(),
+            daily_format: "YYYY-MM-DD".into(),
+            daily_template: None,
+            templates_folder: "Templates".into(),
+            inbox: "Inbox.md".into(),
+        }
+    }
+}
+
+/// Preferences of the app itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppPrefs {
+    /// `live`, `split` or `source`.
+    pub editor_mode: String,
+    /// Minutes without input before an encrypted vault locks again; 0 never.
+    pub auto_lock_minutes: u32,
+    /// The global Quick Capture shortcut, as Tauri writes it.
+    pub quick_capture_shortcut: String,
+    pub check_updates: bool,
+}
+
+impl Default for AppPrefs {
+    fn default() -> Self {
+        Self {
+            editor_mode: "live".into(),
+            auto_lock_minutes: 10,
+            quick_capture_shortcut: "CommandOrControl+Shift+N".into(),
+            check_updates: true,
+        }
+    }
 }
 
 impl Settings {
@@ -46,6 +103,41 @@ impl Settings {
         self.recent_vaults.insert(0, vault.to_owned());
         self.recent_vaults.truncate(MAX_RECENT);
         self.last_vault = Some(vault.to_owned());
+    }
+
+    /// The preferences of a vault (the defaults until something is changed).
+    pub fn vault(&self, vault: &str) -> VaultPrefs {
+        self.vaults.get(vault).cloned().unwrap_or_default()
+    }
+
+    /// Adds `path` to the favourites of `vault`, or removes it when it is there; true when it is now a favourite.
+    pub fn toggle_favourite(&mut self, vault: &str, path: &str) -> bool {
+        let prefs = self.vaults.entry(vault.to_owned()).or_default();
+        if let Some(i) = prefs.favourites.iter().position(|f| f == path) {
+            prefs.favourites.remove(i);
+            false
+        } else {
+            prefs.favourites.push(path.to_owned());
+            true
+        }
+    }
+
+    /// Keeps favourites pointing at a note or folder after it was renamed or moved (or drops them when trashed).
+    pub fn favourites_moved(&mut self, vault: &str, from: &str, to: Option<&str>) {
+        if let Some(prefs) = self.vaults.get_mut(vault) {
+            prefs.favourites = prefs
+                .favourites
+                .drain(..)
+                .filter_map(|f| {
+                    let inside = f == from || f.starts_with(&format!("{from}/"));
+                    match (inside, to) {
+                        (false, _) => Some(f),
+                        (true, Some(to)) => Some(format!("{to}{}", &f[from.len()..])),
+                        (true, None) => None,
+                    }
+                })
+                .collect();
+        }
     }
 
     /// Drops a vault from the list (the user removed it, or it no longer exists).
@@ -85,5 +177,22 @@ mod tests {
         settings.forget_vault("/v5");
         assert_eq!(settings.last_vault, None);
         assert!(!settings.recent_vaults.contains(&"/v5".to_owned()));
+    }
+
+    #[test]
+    fn favourites_toggle_and_follow_moves() {
+        let mut settings = Settings::default();
+        assert!(settings.toggle_favourite("/v", "Projects"));
+        assert!(settings.toggle_favourite("/v", "Projects/Plan.md"));
+        assert!(settings.toggle_favourite("/v", "Inbox.md"));
+        settings.favourites_moved("/v", "Projects", Some("Work/Projects"));
+        assert_eq!(
+            settings.vault("/v").favourites,
+            ["Work/Projects", "Work/Projects/Plan.md", "Inbox.md"]
+        );
+        settings.favourites_moved("/v", "Inbox.md", None);
+        assert!(!settings.toggle_favourite("/v", "Work/Projects"));
+        assert_eq!(settings.vault("/v").favourites, ["Work/Projects/Plan.md"]);
+        assert_eq!(settings.vault("/other").daily_folder, "Daily");
     }
 }

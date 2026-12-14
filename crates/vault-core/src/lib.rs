@@ -2,12 +2,19 @@
 //!
 //! Everything that touches the vault lives here so it can be tested on any OS without a window.
 
+pub use age;
+pub mod attachments;
+pub mod crypto;
 mod error;
+pub mod export;
 pub mod index;
 pub mod links;
 pub mod markdown;
 pub mod names;
 pub mod settings;
+pub mod snapshots;
+pub mod templates;
+pub mod trash;
 mod vault;
 
 pub use error::{Result, VaultError};

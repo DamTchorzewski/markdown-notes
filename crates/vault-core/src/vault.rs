@@ -23,6 +23,8 @@ pub const UNTITLED: &str = "Untitled";
 pub enum EntryKind {
     Folder,
     Note,
+    /// `Note.md.age`: a note encrypted with `age`.
+    Encrypted,
     File,
 }
 
@@ -155,6 +157,8 @@ impl Vault {
             } else if file_type.is_file() {
                 let kind = if is_note_name(&name) {
                     EntryKind::Note
+                } else if crate::crypto::is_encrypted_note(&name) {
+                    EntryKind::Encrypted
                 } else {
                     EntryKind::File
                 };
@@ -237,7 +241,16 @@ impl Vault {
     /// Saves a note atomically: a hidden temporary file in the same folder is written, flushed and renamed over the
     /// note, so a crash leaves either the old or the new text, never half of it.
     pub fn write_note(&self, rel: &str, content: &str) -> Result<()> {
-        let path = self.note_path(rel)?;
+        self.note_path(rel)?;
+        self.write_bytes(rel, content.as_bytes())
+    }
+
+    /// Writes any file of the vault atomically (see [`Vault::write_note`]); its folder must exist.
+    pub fn write_bytes(&self, rel: &str, content: &[u8]) -> Result<()> {
+        let path = self.resolve(rel)?;
+        if rel.is_empty() {
+            return Err(VaultError::OutsideVault(rel.to_owned()));
+        }
         let dir = path.parent().ok_or_else(|| VaultError::OutsideVault(rel.to_owned()))?;
         if !dir.is_dir() {
             return Err(VaultError::NotFound(rel.to_owned()));
@@ -246,7 +259,7 @@ impl Vault {
             .prefix(".mdn-")
             .suffix(".tmp")
             .tempfile_in(dir)?;
-        temp.write_all(content.as_bytes())?;
+        temp.write_all(content)?;
         temp.as_file().sync_all()?;
         temp.persist(&path).map_err(|e| VaultError::Io(e.error))?;
         Ok(())
@@ -333,10 +346,12 @@ impl Vault {
         let (stem, ext) = split_extension(name, from.is_file());
         let target = free_name(&trash, stem, ext);
         fs::rename(&from, trash.join(&target))?;
+        // Where it came from, so it can be restored; a lost record only costs the original place.
+        let _ = crate::trash::record(self, &target, rel);
         Ok(join(TRASH_FOLDER, &target))
     }
 
-    fn existing(&self, rel: &str) -> Result<PathBuf> {
+    pub(crate) fn existing(&self, rel: &str) -> Result<PathBuf> {
         let path = self.resolve(rel)?;
         if rel.is_empty() || !path.exists() {
             return Err(VaultError::NotFound(rel.to_owned()));
@@ -352,7 +367,7 @@ impl Vault {
         Ok(path)
     }
 
-    fn folder_path(&self, rel: &str) -> Result<PathBuf> {
+    pub(crate) fn folder_path(&self, rel: &str) -> Result<PathBuf> {
         let path = self.resolve(rel)?;
         if !path.exists() {
             return Err(VaultError::NotFound(rel.to_owned()));
@@ -365,7 +380,7 @@ impl Vault {
 }
 
 /// `stem + ext`, or `stem 1 + ext`, `stem 2 + ext`, … whichever does not exist in `dir`.
-fn free_name(dir: &Path, stem: &str, ext: &str) -> String {
+pub(crate) fn free_name(dir: &Path, stem: &str, ext: &str) -> String {
     let first = format!("{stem}{ext}");
     if !dir.join(&first).exists() {
         return first;
@@ -380,7 +395,7 @@ fn free_name(dir: &Path, stem: &str, ext: &str) -> String {
     }
 }
 
-fn split_extension(name: &str, is_file: bool) -> (&str, &str) {
+pub(crate) fn split_extension(name: &str, is_file: bool) -> (&str, &str) {
     match name.rfind('.') {
         Some(i) if is_file && i > 0 => (&name[..i], &name[i..]),
         _ => (name, ""),

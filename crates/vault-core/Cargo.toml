@@ -10,12 +10,15 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+age = { version = "0.11", default-features = false }
+base64 = "0.22"
 pulldown-cmark = { version = "0.13", default-features = false }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true
