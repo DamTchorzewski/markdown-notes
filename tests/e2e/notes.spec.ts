@@ -7,14 +7,16 @@ test("a note is edited and saved automatically", async ({ page }) => {
   await openDemoVault(page);
   await entry(page, "Welcome").click();
   const editor = page.getByRole("textbox", { name: "Text of Welcome" });
-  await expect(editor).toHaveValue(/demo vault/);
-  await editor.fill("# Welcome\n\nEdited in the test.");
+  await expect(editor).toContainText("demo vault");
+  await editor.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("# Welcome\n\nEdited in the test.");
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await entry(page, "Projects").click();
   await entry(page, "Projects").click();
   await entry(page, "Plan").click();
   await entry(page, "Welcome").click();
-  await expect(page.getByRole("textbox", { name: "Text of Welcome" })).toHaveValue(/Edited in the test/);
+  await expect(page.getByRole("textbox", { name: "Text of Welcome" })).toContainText("Edited in the test");
   errors.check();
 });
 

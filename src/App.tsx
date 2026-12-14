@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { QuickCapture } from "./components/QuickCapture";
 import { Welcome } from "./components/Welcome";
 import { Workspace } from "./components/Workspace";
 import { describeError } from "./lib/errors";
@@ -15,7 +16,15 @@ import {
   type VaultInfo,
 } from "./lib/ipc";
 
+const params = new URLSearchParams(window.location.search);
+/** A window opened by `open_vault_window` names its vault in the URL. */
+const windowVault = params.get("vault");
+
 export function App() {
+  return params.get("capture") === "1" ? <QuickCapture /> : <Main />;
+}
+
+function Main() {
   const { t } = useTranslation();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
@@ -38,9 +47,10 @@ export function App() {
       setInfo(await appInfo());
       const settings = await getSettings();
       setRecent(settings.recentVaults);
-      if (settings.lastVault) {
+      const start = windowVault ?? settings.lastVault;
+      if (start) {
         try {
-          setVault(await openVault(settings.lastVault));
+          setVault(await openVault(start));
         } catch {
           setRecent((await getSettings()).recentVaults);
         }

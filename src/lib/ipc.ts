@@ -8,17 +8,39 @@ export interface AppInfo {
   coreVersion: string;
 }
 
+export interface VaultPrefs {
+  favourites: string[];
+  dailyFolder: string;
+  /** Tokens: YYYY, YY, MM, DD, HH, mm. */
+  dailyFormat: string;
+  dailyTemplate: string | null;
+  templatesFolder: string;
+  inbox: string;
+}
+
+export interface AppPrefs {
+  editorMode: string;
+  /** 0 turns auto-lock off. */
+  autoLockMinutes: number;
+  quickCaptureShortcut: string;
+  checkUpdates: boolean;
+}
+
 export interface Settings {
   recentVaults: string[];
   lastVault: string | null;
+  vaults?: Record<string, VaultPrefs>;
+  app: AppPrefs;
 }
 
 export interface VaultInfo {
   name: string;
   path: string;
+  /** The whole vault is encrypted (it has a vault key). */
+  encrypted: boolean;
 }
 
-export type EntryKind = "folder" | "note" | "file";
+export type EntryKind = "folder" | "note" | "encrypted" | "file";
 
 export interface TreeNode {
   name: string;
@@ -39,6 +61,9 @@ export const ERROR_KINDS = [
   "io",
   "settings",
   "index",
+  "crypto",
+  "wrongPassphrase",
+  "locked",
 ] as const;
 export type VaultErrorKind = (typeof ERROR_KINDS)[number];
 
@@ -62,6 +87,8 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const chooseVaultFolder = () => invoke<string | null>("choose_vault_folder");
 export const openVault = (path: string) => invoke<VaultInfo>("open_vault", { path });
 export const closeVault = () => invoke<null>("close_vault");
+/** Opens the vault in a window of its own (or brings that window to the front). */
+export const openVaultWindow = (path: string) => invoke<null>("open_vault_window", { path });
 export const forgetVault = (path: string) => invoke<Settings>("forget_vault", { path });
 export const vaultTree = () => invoke<TreeNode>("vault_tree");
 export const readNote = (path: string) => invoke<string>("read_note", { path });
@@ -164,3 +191,89 @@ export function now(at: Date = new Date()): Now {
 export const listTemplates = () => invoke<string[]>("list_templates");
 export const applyTemplate = (template: string, title: string) =>
   invoke<string>("apply_template", { template, title, now: now() });
+export const createFromTemplate = (folder: string, title: string, template: string | null) =>
+  invoke<string>("create_from_template", { folder, title, template, now: now() });
+export const openDailyNote = () => invoke<string>("open_daily_note", { now: now() });
+/** Appends the text to the inbox note of the last vault and returns the inbox path. */
+export const quickCapture = (text: string) => invoke<string>("quick_capture", { text, now: now() });
+
+// Trash (M4).
+
+export interface TrashEntry {
+  /** The name inside `.trash/`. */
+  name: string;
+  /** Where it was before, when known. */
+  from: string | null;
+  deletedMs: number;
+  isFolder: boolean;
+}
+
+export const listTrash = () => invoke<TrashEntry[]>("list_trash");
+export const restoreTrash = (name: string) => invoke<string>("restore_trash", { name });
+/** Deletes one entry for good, or the whole trash when `name` is null; returns how many went. */
+export const emptyTrash = (name: string | null) => invoke<number>("empty_trash", { name });
+
+// Preferences and favourites (M4).
+
+export const vaultPrefs = () => invoke<VaultPrefs>("vault_prefs");
+export const setVaultPrefs = (prefs: VaultPrefs) => invoke<null>("set_vault_prefs", { prefs });
+export const setAppPrefs = (prefs: AppPrefs) => invoke<Settings>("set_app_prefs", { prefs });
+export const toggleFavourite = (path: string) => invoke<VaultPrefs>("toggle_favourite", { path });
+
+// Version history (M4).
+
+export interface Snapshot {
+  takenMs: number;
+  size: number;
+}
+
+export const listSnapshots = (path: string) => invoke<Snapshot[]>("list_snapshots", { path });
+export const readSnapshot = (path: string, takenMs: number) => invoke<string>("read_snapshot", { path, takenMs });
+
+// Media, export and backup (M5).
+
+export interface SavedAttachment {
+  path: string;
+  markdown: string;
+}
+
+export const saveAttachment = (note: string, name: string, dataBase64: string) =>
+  invoke<SavedAttachment>("save_attachment", { note, name, dataBase64 });
+/** Asks where to save and writes the text there; null when the user cancels. */
+export const exportFile = (name: string, extension: string, content: string) =>
+  invoke<string | null>("export_file", { name, extension, content });
+export const printWindow = () => invoke<null>("print_window");
+/** Asks for a .zip path and backs the vault up; [path, files] or null when cancelled. */
+export const backupVault = (includeHidden: boolean) =>
+  invoke<[string, number] | null>("backup_vault", { includeHidden });
+export const importZip = (folder: string) => invoke<number | null>("import_zip", { folder });
+
+// Encryption (M6).
+
+export interface LockState {
+  hasVaultKey: boolean;
+  unlocked: boolean;
+}
+
+export const lockState = () => invoke<LockState>("lock_state");
+export const unlockNote = (path: string, passphrase: string) => invoke<string>("unlock_note", { path, passphrase });
+export const unlockVault = (passphrase: string) => invoke<null>("unlock_vault", { passphrase });
+export const lockNow = () => invoke<null>("lock_now");
+/** Encrypts a note with its own passphrase, or with the vault key when `passphrase` is null; returns the new path. */
+export const encryptNote = (path: string, passphrase: string | null) =>
+  invoke<string>("encrypt_note", { path, passphrase });
+export const decryptNote = (path: string) => invoke<string>("decrypt_note", { path });
+export const encryptVault = (passphrase: string) => invoke<number>("encrypt_vault", { passphrase });
+
+/** The event the auto-lock sends when it locked the vault of this window. */
+export const VAULT_LOCKED = "vault://locked";
+
+// Updates (M7).
+
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+}
+
+export const checkUpdate = () => invoke<UpdateInfo | null>("check_update");
+export const installUpdate = () => invoke<null>("install_update");

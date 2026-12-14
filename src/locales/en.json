@@ -11,7 +11,9 @@
   },
   "vault": {
     "close": "Close vault",
-    "pickNote": "Pick a note on the left or start a new one."
+    "pickNote": "Pick a note on the left or start a new one.",
+    "openWindow": "Open another notes folder in a new window",
+    "openRecentWindow": "Open {{name}} in a new window"
   },
   "tree": {
     "label": "Notes and folders",
@@ -50,7 +52,8 @@
       "split": "Split",
       "source": "Source"
     },
-    "focus": "Focus"
+    "focus": "Focus",
+    "tooLarge": "{{name}} is too large (over 25 MB)."
   },
   "errors": {
     "notFound": "It is not there any more: {{detail}}",
@@ -63,16 +66,35 @@
     "io": "The disk refused it: {{detail}}",
     "settings": "The settings file could not be read; defaults are used.",
     "unknown": "Something went wrong: {{detail}}",
-    "index": "The search index failed; use “Rebuild index”. Details: {{detail}}"
+    "index": "The search index failed; use “Rebuild index”. Details: {{detail}}",
+    "crypto": "The locked note could not be read: {{detail}}",
+    "wrongPassphrase": "That password is not right.",
+    "locked": "This is locked. Type the password first."
   },
   "settings": {
-    "language": "Language"
+    "language": "Language",
+    "title": "Settings",
+    "vault": "This notes folder",
+    "app": "App",
+    "dailyFolder": "Folder for daily notes",
+    "dailyFormat": "Name of a daily note",
+    "dailyFormatHint": "YYYY year, MM month, DD day, for example YYYY-MM-DD",
+    "dailyTemplate": "Template for daily notes",
+    "dailyTemplateHint": "Path of a note, for example Templates/Daily.md. Empty: no template.",
+    "templatesFolder": "Folder with templates",
+    "inbox": "Inbox note for quick notes",
+    "autoLock": "Lock after this many minutes without use",
+    "autoLockHint": "Only for notes locked with a password. 0 means never.",
+    "shortcut": "Shortcut for a quick note",
+    "shortcutHint": "Works even when the app is in the background, for example CommandOrControl+Shift+N",
+    "checkUpdates": "Check for new versions at start"
   },
   "side": {
     "label": "Sidebar",
     "files": "Files",
     "search": "Search",
-    "tags": "Tags"
+    "tags": "Tags",
+    "trash": "Trash"
   },
   "search": {
     "label": "Search notes",
@@ -128,5 +150,100 @@
     "divider": "Divider",
     "quote": "Quote",
     "template": "Template"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "create": "Create",
+    "later": "Later",
+    "save": "Save"
+  },
+  "capture": {
+    "title": "Quick note to the inbox",
+    "placeholder": "Type, then Ctrl+Enter to save. Esc closes.",
+    "save": "Save",
+    "saved": "Saved to {{inbox}}"
+  },
+  "crypto": {
+    "passphrase": "Password",
+    "repeat": "Repeat the password",
+    "tooShort_one": "The password needs at least {{count}} character.",
+    "tooShort_other": "The password needs at least {{count}} characters.",
+    "mismatch": "The two passwords are different.",
+    "warning": "Write the password down somewhere safe. Without it nobody, not even we, can open these notes again.",
+    "encrypt": "Lock with password",
+    "encryptNote": "Lock this note with a password",
+    "encryptNoteHint": "The note is stored scrambled. You will need the password to read it.",
+    "encryptVault": "Lock all notes with a password",
+    "encryptVaultHint": "Every note in this folder is stored scrambled. You type the password once when you open the folder.",
+    "vaultEncrypted_one": "{{count}} note is now locked with the password.",
+    "vaultEncrypted_other": "{{count}} notes are now locked with the password.",
+    "decryptNote": "Remove the password",
+    "confirmDecrypt": "Store “{{title}}” as plain text again, without the password?",
+    "noteLocked": "This note is locked with a password.",
+    "unlock": "Unlock",
+    "lockNow": "Lock now",
+    "vaultLocked": "{{name}} is locked",
+    "vaultLockedHint": "Type the password to open your notes. They lock again after a while without use."
+  },
+  "daily": {
+    "open": "Open today’s note",
+    "today": "Today"
+  },
+  "export": {
+    "label": "Save as…",
+    "md": "Save as Markdown (.md)",
+    "html": "Save as web page (.html)",
+    "pdf": "Print or save as PDF",
+    "saved": "Saved to {{path}}",
+    "backup": "Back up all notes (.zip)",
+    "backedUp_one": "Backup with {{count}} file saved to {{path}}",
+    "backedUp_other": "Backup with {{count}} files saved to {{path}}",
+    "import": "Bring notes in from a .zip",
+    "imported_one": "{{count}} file brought in.",
+    "imported_other": "{{count}} files brought in."
+  },
+  "favourites": {
+    "title": "Favourites",
+    "add": "Add to favourites",
+    "remove": "Remove from favourites"
+  },
+  "graph": {
+    "title": "Map of links",
+    "short": "Map",
+    "empty": "No notes to show yet.",
+    "summary_one": "{{count}} note and its links",
+    "summary_other": "{{count}} notes and their links"
+  },
+  "history": {
+    "open": "Earlier versions",
+    "title": "Earlier versions of {{title}}",
+    "empty": "No earlier versions yet. They are kept while you edit, at most one every 5 minutes.",
+    "restore": "Bring this version back",
+    "restored": "The earlier version is back. The one before it is kept in the history."
+  },
+  "templates": {
+    "newNote": "New note from a template",
+    "noteTitle": "Title",
+    "template": "Template",
+    "none": "No template (empty note)",
+    "hint": "Put notes in the Templates folder to use them here. {{title}} and {{date}} are filled in."
+  },
+  "trash": {
+    "empty": "The trash is empty.",
+    "from": "was in {{path}}",
+    "restore": "Restore",
+    "delete": "Delete for good",
+    "restored": "Restored to {{path}}",
+    "confirmOne": "Delete {{name}} for good? This cannot be undone.",
+    "confirmAll_one": "Delete {{count}} item for good? This cannot be undone.",
+    "confirmAll_other": "Delete all {{count}} items for good? This cannot be undone.",
+    "emptyAll": "Empty the trash"
+  },
+  "update": {
+    "check": "Check for a new version",
+    "none": "You have the newest version.",
+    "available": "Version {{version}} is ready.",
+    "install": "Install and restart"
   }
 }
