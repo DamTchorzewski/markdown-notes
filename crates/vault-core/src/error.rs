@@ -21,6 +21,8 @@ pub enum VaultError {
     Io(#[from] std::io::Error),
     #[error("invalid settings file: {0}")]
     Settings(#[from] serde_json::Error),
+    #[error("search index: {0}")]
+    Index(String),
 }
 
 impl VaultError {
@@ -36,6 +38,7 @@ impl VaultError {
             Self::IntoItself(_) => "intoItself",
             Self::Io(_) => "io",
             Self::Settings(_) => "settings",
+            Self::Index(_) => "index",
         }
     }
 }

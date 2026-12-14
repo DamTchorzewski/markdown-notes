@@ -38,6 +38,7 @@ export const ERROR_KINDS = [
   "intoItself",
   "io",
   "settings",
+  "index",
 ] as const;
 export type VaultErrorKind = (typeof ERROR_KINDS)[number];
 
@@ -70,3 +71,70 @@ export const createFolder = (parent: string, name: string) => invoke<string>("cr
 export const renameEntry = (path: string, newName: string) => invoke<string>("rename_entry", { path, newName });
 export const moveEntry = (path: string, folder: string) => invoke<string>("move_entry", { path, folder });
 export const trashEntry = (path: string) => invoke<string>("trash_entry", { path });
+
+// Index, search and links (M2).
+
+export interface SearchQuery {
+  text: string;
+  tags?: string[];
+  folder?: string | null;
+  modifiedAfter?: number | null;
+  modifiedBefore?: number | null;
+  limit?: number;
+}
+
+/** Marks around the matched words of a snippet (crates/vault-core/src/index.rs `MATCH_START` / `MATCH_END`). */
+export const MATCH_START = "\u0002";
+export const MATCH_END = "\u0003";
+
+export interface SearchHit {
+  path: string;
+  title: string;
+  snippet: string;
+  modifiedMs: number;
+  score: number;
+}
+
+export interface NoteSummary {
+  path: string;
+  title: string;
+  aliases: string[];
+  modifiedMs: number;
+  words: number;
+}
+
+export interface Backlink {
+  path: string;
+  title: string;
+  line: number;
+  context: string;
+}
+
+export interface TagCount {
+  tag: string;
+  count: number;
+}
+
+export interface Heading {
+  level: number;
+  text: string;
+  line: number;
+}
+
+export interface Graph {
+  nodes: { path: string; title: string; linksIn: number }[];
+  edges: { source: string; target: string }[];
+}
+
+export const search = (query: SearchQuery) => invoke<SearchHit[]>("search", { query });
+export const listNotes = () => invoke<NoteSummary[]>("list_notes");
+export const resolveLink = (target: string) => invoke<string | null>("resolve_link", { target });
+export const backlinks = (path: string) => invoke<Backlink[]>("backlinks", { path });
+export const unlinkedMentions = (path: string) => invoke<Backlink[]>("unlinked_mentions", { path });
+export const listTags = () => invoke<TagCount[]>("list_tags");
+export const noteHeadings = (path: string) => invoke<Heading[]>("note_headings", { path });
+export const linkGraph = () => invoke<Graph>("link_graph");
+export const rebuildIndex = () => invoke<number>("rebuild_index");
+
+/** The event the file watcher sends with the vault paths that changed outside the app. */
+export const VAULT_CHANGED = "vault://changed";

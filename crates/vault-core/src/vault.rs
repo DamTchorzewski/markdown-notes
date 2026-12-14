@@ -38,6 +38,22 @@ pub struct TreeNode {
     pub children: Vec<TreeNode>,
 }
 
+/// A note on disk as the index sees it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoteFile {
+    pub path: String,
+    pub modified_ms: i64,
+    pub size: u64,
+}
+
+fn modified_ms(meta: &fs::Metadata) -> i64 {
+    meta.modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .and_then(|d| i64::try_from(d.as_millis()).ok())
+        .unwrap_or(0)
+}
+
 #[derive(Debug, Clone)]
 pub struct Vault {
     root: PathBuf,
@@ -157,6 +173,56 @@ impl Vault {
                 .then_with(|| a.name.cmp(&b.name))
         });
         Ok(nodes)
+    }
+
+    /// Every note (`*.md`) under `folder` (the root when empty), with its modification time (ms) and size; hidden
+    /// folders and symbolic links are skipped, as in the tree.
+    pub fn notes_under(&self, folder: &str) -> Result<Vec<NoteFile>> {
+        let mut notes = Vec::new();
+        let dir = self.folder_path(folder)?;
+        self.collect_notes(&dir, &mut notes)?;
+        notes.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(notes)
+    }
+
+    fn collect_notes(&self, dir: &Path, notes: &mut Vec<NoteFile>) -> Result<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            let file_type = entry.file_type()?;
+            if file_type.is_dir() {
+                self.collect_notes(&entry.path(), notes)?;
+            } else if file_type.is_file()
+                && is_note_name(&name)
+                && let Some(path) = self.relative(&entry.path())
+            {
+                let meta = entry.metadata()?;
+                notes.push(NoteFile {
+                    path,
+                    modified_ms: modified_ms(&meta),
+                    size: meta.len(),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// The modification time and size of one note, or `None` when it is gone.
+    pub fn note_file(&self, rel: &str) -> Result<Option<NoteFile>> {
+        let path = self.note_path(rel)?;
+        match fs::metadata(&path) {
+            Ok(meta) if meta.is_file() => Ok(Some(NoteFile {
+                path: rel.to_owned(),
+                modified_ms: modified_ms(&meta),
+                size: meta.len(),
+            })),
+            Ok(_) => Ok(None),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
     }
 
     /// The text of a note.
@@ -321,7 +387,7 @@ fn split_extension(name: &str, is_file: bool) -> (&str, &str) {
     }
 }
 
-fn join(parent: &str, name: &str) -> String {
+pub(crate) fn join(parent: &str, name: &str) -> String {
     if parent.is_empty() {
         name.to_owned()
     } else {
@@ -329,10 +395,10 @@ fn join(parent: &str, name: &str) -> String {
     }
 }
 
-fn parent_of(rel: &str) -> &str {
+pub(crate) fn parent_of(rel: &str) -> &str {
     rel.rfind('/').map_or("", |i| &rel[..i])
 }
 
-fn file_name_of(rel: &str) -> &str {
+pub(crate) fn file_name_of(rel: &str) -> &str {
     rel.rfind('/').map_or(rel, |i| &rel[i + 1..])
 }
