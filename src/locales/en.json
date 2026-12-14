@@ -1,0 +1,14 @@
+{
+  "app": {
+    "name": "Markdown Notes",
+    "tagline": "Your notes as plain Markdown files, in a folder you own."
+  },
+  "welcome": {
+    "openVault": "Open a folder as a vault",
+    "comingSoon": "Opening vaults arrives in the next milestone.",
+    "version": "Version {{version}}"
+  },
+  "settings": {
+    "language": "Language"
+  }
+}

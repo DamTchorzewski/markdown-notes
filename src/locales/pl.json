@@ -1,0 +1,14 @@
+{
+  "app": {
+    "name": "Markdown Notes",
+    "tagline": "Twoje notatki jako zwykłe pliki Markdown, w folderze, który należy do Ciebie."
+  },
+  "welcome": {
+    "openVault": "Otwórz folder jako sejf notatek",
+    "comingSoon": "Otwieranie sejfów pojawi się w następnym etapie.",
+    "version": "Wersja {{version}}"
+  },
+  "settings": {
+    "language": "Język"
+  }
+}
