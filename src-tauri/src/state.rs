@@ -12,7 +12,7 @@ pub struct OpenVault {
     pub vault: Vault,
     pub index: Index,
     /// Kept alive while the vault is open; dropping it stops the watcher.
-    pub watcher: Option<VaultWatcher>,
+    pub _watcher: Option<VaultWatcher>,
 }
 
 pub struct AppState {

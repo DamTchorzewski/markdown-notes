@@ -74,7 +74,7 @@ pub fn open_vault(app: tauri::AppHandle, state: State<'_, AppState>, path: Strin
     index.sync(&vault)?;
     state.set_open(None);
     let watcher = watcher::watch(app, vault.root().to_path_buf());
-    state.set_open(Some(OpenVault { vault, index, watcher }));
+    state.set_open(Some(OpenVault { vault, index, _watcher: watcher }));
     state.update_settings(|s| s.remember_vault(&path))?;
     Ok(info)
 }
