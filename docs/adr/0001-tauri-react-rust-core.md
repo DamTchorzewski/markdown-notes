@@ -1,4 +1,4 @@
-# Build Markdown Notes with Tauri 2, React and a Rust core library
+# Build Notewright with Tauri 2, React and a Rust core library
 
 Status: accepted
 Date: 2026-12-14

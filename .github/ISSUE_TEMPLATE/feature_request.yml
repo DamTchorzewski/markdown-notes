@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea that would make Markdown Notes better.
+description: An idea that would make Notewright better.
 labels: [enhancement]
 body:
   - type: textarea
@@ -13,7 +13,7 @@ body:
     id: proposal
     attributes:
       label: Proposal
-      description: What Markdown Notes could do about it.
+      description: What Notewright could do about it.
     validations:
       required: true
   - type: textarea

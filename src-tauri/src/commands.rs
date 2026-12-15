@@ -28,7 +28,8 @@ type CommandResult<T> = Result<T, VaultError>;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
-    name: &'static str,
+    /// The product name (`productName` in tauri.conf.json; the UI's src/lib/product.ts says the same).
+    name: String,
     version: String,
     core_version: &'static str,
 }
@@ -79,7 +80,7 @@ async fn ask<T: Send + 'static>(start: impl FnOnce(std::sync::mpsc::Sender<Optio
 #[tauri::command]
 pub fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
-        name: "Markdown Notes",
+        name: app.package_info().name.clone(),
         version: app.package_info().version.to_string(),
         core_version: vault_core::VERSION,
     }
@@ -176,7 +177,7 @@ pub fn open_vault_window(app: tauri::AppHandle, path: String) -> CommandResult<(
         label,
         tauri::WebviewUrl::App(format!("index.html?vault={encoded}").into()),
     )
-    .title("Markdown Notes")
+    .title(app.package_info().name.clone())
     .inner_size(1100.0, 760.0)
     .min_inner_size(720.0, 480.0)
     .build()

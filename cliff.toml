@@ -3,7 +3,7 @@
 header = """
 # Changelog
 
-All notable changes to Markdown Notes. The format follows [Keep a Changelog](https://keepachangelog.com) and the project
+All notable changes to Notewright. The format follows [Keep a Changelog](https://keepachangelog.com) and the project
 uses [Semantic Versioning](https://semver.org).\n
 """
 body = """

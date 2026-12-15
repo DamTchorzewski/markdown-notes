@@ -1,6 +1,6 @@
 # Privacy
 
-Markdown Notes is local-first: your notes, attachments, the index and the settings stay on your machine. This page
+Notewright is local-first: your notes, attachments, the index and the settings stay on your machine. This page
 lists every network call the app makes and what it sends. There is **no telemetry, analytics or crash reporting**, and
 none is planned to be on by default.
 

@@ -1,4 +1,4 @@
-# Contributing to Markdown Notes
+# Contributing to Notewright
 
 Thank you for helping. This page is the short version; the details live in [docs/](../docs).
 

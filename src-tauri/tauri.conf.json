@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Markdown Notes",
+  "productName": "Notewright",
   "version": "../package.json",
   "identifier": "pl.damreboot.markdown-notes",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Markdown Notes",
+        "title": "Notewright",
         "width": 1200,
         "height": 800,
         "minWidth": 720,
@@ -33,7 +33,7 @@
     "license": "MIT",
     "category": "Productivity",
     "shortDescription": "Local-first Markdown notes for your own folder",
-    "longDescription": "Markdown Notes keeps your notes as plain Markdown files in a folder you own, with live preview, wiki links and backlinks, full-text search and optional encryption.",
+    "longDescription": "Notewright keeps your notes as plain Markdown files in a folder you own, with live preview, wiki links and backlinks, full-text search and optional encryption.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
   },
   "plugins": {
