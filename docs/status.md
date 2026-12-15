@@ -46,8 +46,9 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - **Encryption** ([ADR 0008](adr/0008-vault-key-and-auto-lock.md)): lock one note with its own password or all notes
   with one vault password (`age`, files readable with `age -d`); keys only in memory; "Lock now", auto-lock after
   10 minutes without use (settings, 0 = never) and when the computer sleeps or the screen locks. While unlocked,
-  search, backlinks, tags and the map cover encrypted notes through an index kept in memory only. CI checks the files
-  against the `age` CLI.
+  search, backlinks, tags and the map cover encrypted notes through an index kept in memory only. Renames and moves
+  rewrite links inside unlocked encrypted notes at once; a locked note gets the move queued (paths only, in
+  `.markdown-notes/pending-links.json`) and applied when it is unlocked. CI checks the files against the `age` CLI.
 - **Quick Capture**: Ctrl+Shift+N (changeable) opens a small window from anywhere; Ctrl+Enter appends the text with
   the time to `Inbox.md` of the open (or last) vault.
 - **Updates**: `release.yml` builds the Windows, macOS and Linux installers with update signatures and checksums on a
@@ -64,10 +65,15 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - Changes made outside the app reach the tree and the index within about 300 ms; the open note reloads when it has
   no unsaved edits.
 
+## Security checks
+
+- Full-history secret scan with gitleaks 8.30.1 on 2026-12-15: no leaks.
+
 ## Left for 1.0
 
-- Links inside encrypted notes are not rewritten when the note they point to is renamed.
-- README hero GIF (screenshots are in); a manual smoke test of the installers on Windows, macOS and Linux.
+- A manual smoke test of the installers on Windows, macOS and Linux. They are built by `release.yml` on a tag; a
+  local Windows build on the dev machine stops at the resource step (no Windows SDK), so the test runs on the
+  installers from CI.
 
 ## Waits for the owner
 

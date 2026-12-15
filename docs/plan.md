@@ -174,15 +174,15 @@ Each milestone is one working branch; several may share one pull request into `d
 
 Checked against `reops/standards` on 2026-12-15; closed in the M3–M7 pull request unless marked otherwise.
 
-| Standard                     | Gap                                                      | State                      |
-| ---------------------------- | -------------------------------------------------------- | -------------------------- |
-| `open-source.md` release.yml | no release workflow                                      | added                      |
-| `env.md`                     | no `.env.example` with the release names                 | added (names only)         |
-| `docs.md`                    | no `deployment.md` with the variables                    | added                      |
-| `open-source.md` ADRs        | whole-vault encryption had no record                     | ADR 0008 supersedes 0006   |
-| `docs.md` / `privacy.md`     | the update check was not listed                          | listed                     |
-| `open-source.md` changelog   | no `CHANGELOG.md`                                        | made by the release commit |
-| `open-source.md` launch      | hero GIF, screenshots, social preview, public visibility | open (owner, at 1.0)       |
+| Standard                     | Gap                                                               | State                      |
+| ---------------------------- | ----------------------------------------------------------------- | -------------------------- |
+| `open-source.md` release.yml | no release workflow                                               | added                      |
+| `env.md`                     | no `.env.example` with the release names                          | added (names only)         |
+| `docs.md`                    | no `deployment.md` with the variables                             | added                      |
+| `open-source.md` ADRs        | whole-vault encryption had no record                              | ADR 0008 supersedes 0006   |
+| `docs.md` / `privacy.md`     | the update check was not listed                                   | listed                     |
+| `open-source.md` changelog   | no `CHANGELOG.md`                                                 | made by the release commit |
+| `open-source.md` launch      | social preview, public visibility (hero GIF and screenshots done) | open (owner, at 1.0)       |
 
 ## Tests
 
