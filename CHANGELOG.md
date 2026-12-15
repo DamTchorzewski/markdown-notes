@@ -3,6 +3,12 @@
 All notable changes to Notewright. The format follows [Keep a Changelog](https://keepachangelog.com) and the project
 uses [Semantic Versioning](https://semver.org).
 
+## [1.0.1] - 2026-12-15
+
+### Fixes
+
+- **deps:** Zip 9.9.0 for the vault export and import
+
 ## [1.0.0] - 2026-12-15
 
 ### Features
@@ -52,4 +58,6 @@ uses [Semantic Versioning](https://semver.org).
 - Update the repository About description and topics set on 2026-12-15
 - **readme:** Use the shared header with the icon, name, badges and hero GIF
 - **readme:** Put the icon next to the name
+- **repository:** The short description and the website link
+- **images:** A new social preview in the shared layout
 
