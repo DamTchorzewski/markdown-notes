@@ -15,6 +15,11 @@ updates:
         update-types: [minor, patch]
     commit-message:
       prefix: "chore(deps)"
+    # The Tauri CLI refuses to build when @tauri-apps/api and the tauri crate differ in minor version; the crate is held
+    # by rust-version, so the JS side moves only together with it (by hand).
+    ignore:
+      - dependency-name: "@tauri-apps/api"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: cargo
     directory: /

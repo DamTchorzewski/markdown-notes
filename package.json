@@ -41,7 +41,7 @@
     "@codemirror/view": "^6.44.3",
     "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",
-    "@tauri-apps/api": "~2.13.0",
+    "@tauri-apps/api": "~2.11.1",
     "dompurify": "^3.5.1",
     "graphology": "^0.26.0",
     "graphology-layout-forceatlas2": "^0.10.1",
