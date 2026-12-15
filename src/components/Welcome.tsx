@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { AppInfo } from "../lib/ipc";
+import { PRODUCT_NAME } from "../lib/product";
 import { LanguageSelect } from "./LanguageSelect";
 
 interface Props {
@@ -17,7 +18,7 @@ export function Welcome({ info, recent, error, onChoose, onOpen, onForget }: Pro
   return (
     <main className="welcome">
       <img src="/favicon.svg" alt="" width={72} height={72} />
-      <h1>{t("app.name")}</h1>
+      <h1>{PRODUCT_NAME}</h1>
       <p className="tagline">{t("app.tagline")}</p>
       <button type="button" className="primary" onClick={onChoose}>
         {t("welcome.openVault")}

@@ -106,6 +106,44 @@ export function SettingsDialog({ onClose, onSaved, onError }: Props) {
             </label>
             <LanguageSelect />
           </fieldset>
+          <fieldset>
+            <legend>{t("settings.semantic")}</legend>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={app.semanticEnabled}
+                onChange={(e) => {
+                  setApp({ ...app, semanticEnabled: e.target.checked });
+                }}
+              />
+              {t("settings.semanticEnabled")}
+            </label>
+            <span className="muted small">{t("settings.semanticHint")}</span>
+            <label>
+              {t("settings.semanticModel")}
+              <input
+                value={app.semanticModel}
+                disabled={!app.semanticEnabled}
+                spellCheck={false}
+                onChange={(e) => {
+                  setApp({ ...app, semanticModel: e.target.value.trim() || "nomic-embed-text" });
+                }}
+              />
+            </label>
+            <label>
+              {t("settings.ollamaPort")}
+              <input
+                type="number"
+                min={1}
+                max={65535}
+                value={app.ollamaPort}
+                disabled={!app.semanticEnabled}
+                onChange={(e) => {
+                  setApp({ ...app, ollamaPort: Math.min(65535, Math.max(1, Number(e.target.value) || 11434)) });
+                }}
+              />
+            </label>
+          </fieldset>
           <div className="actions">
             <button type="button" onClick={onClose}>
               {t("common.cancel")}

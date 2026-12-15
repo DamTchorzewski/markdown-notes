@@ -59,10 +59,10 @@ export function NotePanel({ path, revision, onOpen, onJump, onError }: Props) {
     };
   }, [path, revision, onError]);
 
-  if (data?.path !== path) return <aside className="note-panel" aria-label={t("panel.label")} />;
+  if (data?.path !== path) return <div className="note-panel" />;
   const top = Math.min(...data.outline.map((h) => h.level));
   return (
-    <aside className="note-panel" aria-label={t("panel.label")}>
+    <div className="note-panel">
       {data.properties.length > 0 && (
         <section aria-labelledby="properties-title">
           <h2 id="properties-title">{t("panel.properties")}</h2>
@@ -114,6 +114,6 @@ export function NotePanel({ path, revision, onOpen, onJump, onError }: Props) {
           <LinkList items={data.mentions} onOpen={onOpen} />
         )}
       </section>
-    </aside>
+    </div>
   );
 }

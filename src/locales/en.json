@@ -1,6 +1,5 @@
 {
   "app": {
-    "name": "Markdown Notes",
     "tagline": "Your notes as plain Markdown files, in a folder you own."
   },
   "welcome": {
@@ -69,7 +68,9 @@
     "index": "The search index failed; use “Rebuild index”. Details: {{detail}}",
     "crypto": "The locked note could not be read: {{detail}}",
     "wrongPassphrase": "That password is not right.",
-    "locked": "This is locked. Type the password first."
+    "locked": "This is locked. Type the password first.",
+    "sync": "Sync did not work: {{detail}}",
+    "semantic": "Semantic search did not work: {{detail}}"
   },
   "settings": {
     "language": "Language",
@@ -88,7 +89,12 @@
     "lockOnSleep": "Also lock when the computer sleeps or the screen locks",
     "shortcut": "Shortcut for a quick note",
     "shortcutHint": "Works even when the app is in the background, for example CommandOrControl+Shift+N",
-    "checkUpdates": "Check for new versions at start"
+    "checkUpdates": "Check for new versions at start",
+    "semantic": "Semantic search (local AI)",
+    "semanticEnabled": "Find notes by meaning with Ollama on this computer",
+    "semanticHint": "Off by default. Notes are read by Ollama at 127.0.0.1 only; the vectors stay in this computer's cache, never in the notes folder. Encrypted notes are never read.",
+    "semanticModel": "Embedding model",
+    "ollamaPort": "Ollama port"
   },
   "side": {
     "label": "Sidebar",
@@ -128,7 +134,14 @@
     "mentions_one": "{{count}} mention without a link",
     "mentions_other": "{{count}} mentions without a link",
     "noMentions": "No other mentions.",
-    "properties": "Properties"
+    "properties": "Properties",
+    "tabs": "Panels",
+    "tab": {
+      "note": "Note",
+      "graph": "Graph",
+      "ask": "Ask"
+    },
+    "noNote": "Open a note to see its links."
   },
   "palette": {
     "label": "Go to a note or run a command",
@@ -219,7 +232,11 @@
     "summary_other": "{{count}} notes and their links",
     "tag": "Tag",
     "anyTag": "Any tag",
-    "local": "Only the open note and its links"
+    "local": "Only the open note and its links",
+    "list": "Notes in the map",
+    "noNeighbours": "This note has no links yet.",
+    "localSummary_one": "{{title}} and {{count}} linked note",
+    "localSummary_other": "{{title}} and {{count}} linked notes"
   },
   "history": {
     "open": "Earlier versions",
@@ -255,5 +272,74 @@
     "none": "You have the newest version.",
     "available": "Version {{version}} is ready.",
     "install": "Install and restart"
+  },
+  "appbar": {
+    "search": "Search or run a command",
+    "encrypted": "Vault encrypted"
+  },
+  "sync": {
+    "title": "Sync through your Git repository",
+    "intro": "Your notes are copied to a Git repository you own (GitHub, GitLab, Gitea, a server or a NAS). Every file and every file name is encrypted on this computer first, so the host sees only random names and ciphertext.",
+    "noGit": "Git is not installed. Install it from git-scm.com and open this window again.",
+    "remote": "Repository address",
+    "remoteHint": "SSH (git@host:you/notes.git) or https. Never put a password or token in the address: Git uses your SSH key or its credential helper. An empty private repository is best.",
+    "branch": "Branch",
+    "turnOff": "Turn sync off",
+    "saveRemote": "Save address",
+    "passphrase": "Sync passphrase",
+    "passphraseHint": "At least 8 characters. Use the same one on every computer. It cannot be recovered: without it the copy in the repository cannot be read.",
+    "unlockAndSync": "Unlock and sync",
+    "lastSync": "Last sync at {{time}}",
+    "never": "Not synced yet in this session",
+    "running": "Syncing…",
+    "now": "Sync now",
+    "report": "Synced: {{pulled}} in, {{pushed}} out.",
+    "conflicts_one": "{{count}} note was changed on both sides: both versions are kept (look for “conflict” in the name).",
+    "conflicts_other": "{{count}} notes were changed on both sides: both versions are kept (look for “conflict” in the name).",
+    "skipped_one": "{{count}} file is larger than 50 MB and was left out.",
+    "skipped_other": "{{count}} files are larger than 50 MB and were left out.",
+    "later": "While unlocked, sync also runs every 5 minutes. S3 and WebDAV are planned.",
+    "pillOff": "Sync off",
+    "pillLocked": "Sync locked",
+    "pillSynced": "Synced {{time}}",
+    "pillReady": "Sync ready"
+  },
+  "ask": {
+    "title": "Ask your notes (local AI)",
+    "encryptedTitle": "Not for an encrypted vault",
+    "encryptedHint": "Semantic search would store traces of your text on disk, so an encrypted vault never uses it.",
+    "offTitle": "Semantic search is off",
+    "offHint": "Find notes by meaning, not only by words. It runs only on this computer with Ollama; nothing is sent anywhere.",
+    "openSettings": "Turn on in Settings",
+    "noOllamaTitle": "Ollama is not running",
+    "noOllamaHint": "Semantic search uses Ollama on this computer. Install it, start it and get the model:",
+    "stepInstall": "Install Ollama from ollama.com and start it.",
+    "checkAgain": "Check again",
+    "noModelTitle": "The model {{model}} is missing",
+    "label": "Ask your notes",
+    "placeholder": "What were my ideas about…",
+    "updating": "Reading notes: {{done}} of {{total}}…",
+    "indexed": "{{notes}} of {{total}} notes ready.",
+    "update": "Update",
+    "none": "Nothing close in meaning."
+  },
+  "board": {
+    "mode": "Board",
+    "open": "Show the tasks as a board",
+    "close": "Back to the editor",
+    "label": "Board of {{title}}",
+    "noHeading": "No heading",
+    "emptyTitle": "No tasks in this note",
+    "emptyHint": "Each heading with a task list becomes a column. For example:",
+    "moved": "Moved “{{card}}” to {{column}}.",
+    "done": "Done: {{card}}.",
+    "reopened": "Open again: {{card}}.",
+    "subLines_one": "+{{count}} line under it",
+    "subLines_other": "+{{count}} lines under it",
+    "moveTo": "Move “{{card}}” to {{column}}",
+    "newCard": "New task in {{column}}",
+    "add": "Add",
+    "addCard": "Add a task",
+    "added": "Task added to {{column}}."
   }
 }
