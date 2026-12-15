@@ -159,10 +159,11 @@ pub struct Graph {
 /// The lookup key of a link target or a note: lower case, `/` paths, no `.md`.
 pub fn link_key(target: &str) -> String {
     let target = target.trim().trim_start_matches("./").replace('\\', "/");
+    let target = target.strip_suffix(crate::crypto::AGE_EXTENSION).unwrap_or(&target);
     let stem = target
         .strip_suffix(".md")
         .or_else(|| target.strip_suffix(".MD"))
-        .unwrap_or(&target);
+        .unwrap_or(target);
     stem.to_lowercase()
 }
 
@@ -266,6 +267,14 @@ impl Index {
             }
             None => remove(&tx, rel)?,
         }
+        tx.commit().map_err(db)
+    }
+
+    /// Indexes a note from text the caller has (an encrypted note, decrypted in memory). Meant for an index that
+    /// lives in memory only ([`Index::in_memory`]): the text must never reach a file.
+    pub fn put_note(&mut self, file: &NoteFile, text: &str) -> Result<()> {
+        let tx = self.conn.transaction().map_err(db)?;
+        put(&tx, file, text)?;
         tx.commit().map_err(db)
     }
 
@@ -402,7 +411,7 @@ impl Index {
         let by_path: Option<String> = self
             .conn
             .query_row(
-                "SELECT path FROM notes WHERE lower(substr(path, 1, length(path) - 3)) = ?1",
+                "SELECT path FROM notes WHERE lower(substr(path, 1, length(path) - CASE WHEN path LIKE '%.age' THEN 7 ELSE 3 END)) = ?1",
                 [&key],
                 |r| r.get(0),
             )
@@ -456,6 +465,11 @@ impl Index {
 
     /// Notes that link to `rel`, with the line of each link (read from the disk, so it is current).
     pub fn backlinks(&self, vault: &Vault, rel: &str) -> Result<Vec<Backlink>> {
+        self.backlinks_with(&|path| vault.read_note(path).ok(), rel)
+    }
+
+    /// [`Index::backlinks`], reading the text of each note with `read` (which can decrypt).
+    pub fn backlinks_with(&self, read: &dyn Fn(&str) -> Option<String>, rel: &str) -> Result<Vec<Backlink>> {
         let keys = self.keys_of(rel)?;
         let placeholders = vec!["?"; keys.len()].join(", ");
         let sql = format!(
@@ -470,16 +484,21 @@ impl Index {
             .map_err(db)?
             .filter_map(std::result::Result::ok)
             .collect();
-        Ok(with_context(vault, rows))
+        Ok(with_context(read, rows))
     }
 
     /// Notes that mention the title of `rel` as plain text, without linking to it.
     pub fn unlinked_mentions(&self, vault: &Vault, rel: &str) -> Result<Vec<Backlink>> {
+        self.unlinked_mentions_with(&|path| vault.read_note(path).ok(), rel)
+    }
+
+    /// [`Index::unlinked_mentions`], reading the text of each note with `read` (which can decrypt).
+    pub fn unlinked_mentions_with(&self, read: &dyn Fn(&str) -> Option<String>, rel: &str) -> Result<Vec<Backlink>> {
         let title = note_title(file_name_of(rel)).to_owned();
         let Some(phrase) = phrase_query(&title) else {
             return Ok(Vec::new());
         };
-        let linking: HashSet<String> = self.backlinks(vault, rel)?.into_iter().map(|b| b.path).collect();
+        let linking: HashSet<String> = self.backlinks_with(read, rel)?.into_iter().map(|b| b.path).collect();
         let mut stmt = self
             .conn
             .prepare("SELECT n.path, n.title FROM notes_fts JOIN notes n ON n.id = notes_fts.rowid WHERE notes_fts MATCH ?1 ORDER BY n.title COLLATE NOCASE LIMIT 200")
@@ -493,7 +512,7 @@ impl Index {
         let needle = title.to_lowercase();
         let mut rows = Vec::new();
         for (path, note_title) in candidates {
-            let Ok(text) = vault.read_note(&path) else { continue };
+            let Some(text) = read(&path) else { continue };
             for (i, line) in text.lines().enumerate() {
                 if line.to_lowercase().contains(&needle) && !line.contains("[[") {
                     rows.push((
@@ -504,7 +523,7 @@ impl Index {
                 }
             }
         }
-        Ok(with_context(vault, rows))
+        Ok(with_context(read, rows))
     }
 
     /// Every tag with the number of notes that carry it; a nested tag also counts for its parents (`a/b` → `a`).
@@ -606,11 +625,11 @@ impl Index {
     }
 }
 
-fn with_context(vault: &Vault, rows: Vec<(String, String, u32)>) -> Vec<Backlink> {
+fn with_context(read: &dyn Fn(&str) -> Option<String>, rows: Vec<(String, String, u32)>) -> Vec<Backlink> {
     let mut texts: BTreeMap<String, Option<String>> = BTreeMap::new();
     rows.into_iter()
         .map(|(path, title, line)| {
-            let text = texts.entry(path.clone()).or_insert_with(|| vault.read_note(&path).ok());
+            let text = texts.entry(path.clone()).or_insert_with(|| read(&path));
             let context = text
                 .as_deref()
                 .and_then(|t| t.lines().nth(line.saturating_sub(1) as usize))

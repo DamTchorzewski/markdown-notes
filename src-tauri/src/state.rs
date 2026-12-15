@@ -6,8 +6,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 
-use vault_core::crypto::Key;
+use vault_core::age::secrecy::SecretString;
+use vault_core::age::x25519::Identity;
+use vault_core::crypto::{self, Key};
+use vault_core::index::Backlink;
 use vault_core::snapshots::{Snapshots, fnv1a};
+use vault_core::unlocked::UnlockedIndex;
 use vault_core::{Index, Settings, Vault, VaultError};
 
 use crate::watcher::VaultWatcher;
@@ -15,14 +19,17 @@ use crate::watcher::VaultWatcher;
 /// A vault and what belongs to it while it is open in a window.
 pub struct OpenVault {
     pub vault: Vault,
+    /// The index file in the cache folder: plain notes only, never the text of an encrypted one.
     pub index: Index,
+    /// While a key is unlocked: plain and encrypted notes, in memory only. Queries use it instead of `index`.
+    pub unlocked: Option<UnlockedIndex>,
     pub snapshots: Snapshots,
     /// Kept alive while the vault is open; dropping it stops the watcher.
     pub _watcher: Option<VaultWatcher>,
     /// The vault key while an encrypted vault is unlocked.
-    pub vault_key: Option<vault_core::age::x25519::Identity>,
+    pub vault_key: Option<Identity>,
     /// Passphrases of single encrypted notes opened in this session, by path.
-    pub note_keys: HashMap<String, vault_core::age::secrecy::SecretString>,
+    pub note_keys: HashMap<String, SecretString>,
     /// The last command, for the auto-lock.
     pub last_activity: Instant,
 }
@@ -30,21 +37,111 @@ pub struct OpenVault {
 impl OpenVault {
     /// The key that opens an encrypted note, if it is unlocked.
     pub fn key_for(&self, rel: &str) -> Option<Key> {
-        if let Some(passphrase) = self.note_keys.get(rel) {
-            return Some(Key::Passphrase(passphrase.clone()));
-        }
-        self.vault_key.clone().map(Key::Vault)
+        key_for(self.vault_key.as_ref(), &self.note_keys, rel)
     }
 
-    /// Forgets every key (auto-lock, "Lock now", closing the vault).
+    /// Forgets every key and the in-memory index with the decrypted text (auto-lock, "Lock now", closing).
     pub fn lock(&mut self) {
         self.vault_key = None;
         self.note_keys.clear();
+        self.unlocked = None;
+    }
+
+    /// The index to query: the in-memory one while unlocked, else the file.
+    pub fn index(&self) -> &Index {
+        self.unlocked.as_ref().map_or(&self.index, UnlockedIndex::index)
+    }
+
+    pub fn backlinks(&self, rel: &str) -> Result<Vec<Backlink>, VaultError> {
+        match &self.unlocked {
+            Some(unlocked) => unlocked.backlinks(&self.vault, rel),
+            None => self.index.backlinks(&self.vault, rel),
+        }
+    }
+
+    pub fn unlinked_mentions(&self, rel: &str) -> Result<Vec<Backlink>, VaultError> {
+        match &self.unlocked {
+            Some(unlocked) => unlocked.unlinked_mentions(&self.vault, rel),
+            None => self.index.unlinked_mentions(&self.vault, rel),
+        }
+    }
+
+    /// Builds the in-memory index again after a key was unlocked or files moved; drops it when nothing is unlocked.
+    pub fn reindex_unlocked(&mut self) -> Result<(), VaultError> {
+        let previous = self.unlocked.take();
+        if self.is_unlocked() {
+            let (vault_key, note_keys) = (self.vault_key.as_ref(), &self.note_keys);
+            let keys = |rel: &str| key_for(vault_key, note_keys, rel);
+            self.unlocked = Some(UnlockedIndex::build(&self.vault, &keys, previous)?);
+        }
+        Ok(())
+    }
+
+    /// One note changed (written by the app or seen by the watcher): both indexes follow.
+    pub fn refresh(&mut self, rel: &str) -> Result<(), VaultError> {
+        if !crypto::is_encrypted_note(rel) {
+            self.index.refresh(&self.vault, rel)?;
+        }
+        if let Some(unlocked) = self.unlocked.as_mut() {
+            let (vault_key, note_keys) = (self.vault_key.as_ref(), &self.note_keys);
+            unlocked.refresh(&self.vault, rel, &|r: &str| key_for(vault_key, note_keys, r))?;
+        }
+        Ok(())
+    }
+
+    /// The app saved an encrypted note: the in-memory index takes the new text as it is.
+    pub fn written_encrypted(&mut self, rel: &str, text: &str) -> Result<(), VaultError> {
+        match self.unlocked.as_mut() {
+            Some(unlocked) => unlocked.written(&self.vault, rel, text),
+            None => Ok(()),
+        }
+    }
+
+    /// Notes under `prefix` left the vault (trash, encryption of a plain note).
+    pub fn forget(&mut self, prefix: &str) -> Result<(), VaultError> {
+        self.index.forget(prefix)?;
+        match self.unlocked.as_mut() {
+            Some(unlocked) => unlocked.forget(prefix),
+            None => Ok(()),
+        }
+    }
+
+    /// Many files changed (restore, import, the watcher): both indexes catch up with the disk.
+    pub fn sync(&mut self) -> Result<(), VaultError> {
+        self.index.sync(&self.vault)?;
+        self.reindex_unlocked()
+    }
+
+    /// A note or folder moved: the passphrases of notes under it follow, then the in-memory index.
+    pub fn moved(&mut self, from: &str, to: &str) -> Result<(), VaultError> {
+        let folder = format!("{from}/");
+        let moved: Vec<String> = self
+            .note_keys
+            .keys()
+            .filter(|k| *k == from || k.starts_with(&folder))
+            .cloned()
+            .collect();
+        for old in moved {
+            if let Some(passphrase) = self.note_keys.remove(&old) {
+                self.note_keys.insert(format!("{to}{}", &old[from.len()..]), passphrase);
+            }
+        }
+        if self.unlocked.is_some() {
+            self.reindex_unlocked()?;
+        }
+        Ok(())
     }
 
     pub fn is_unlocked(&self) -> bool {
         self.vault_key.is_some() || !self.note_keys.is_empty()
     }
+}
+
+fn key_for(vault_key: Option<&Identity>, note_keys: &HashMap<String, SecretString>, rel: &str) -> Option<Key> {
+    if let Some(passphrase) = note_keys.get(rel) {
+        return Some(Key::Passphrase(passphrase.clone()));
+    }
+    vault_key.cloned().map(Key::Vault)
 }
 
 pub struct AppState {

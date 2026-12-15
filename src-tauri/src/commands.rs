@@ -133,6 +133,7 @@ pub fn open_vault(
         index,
         snapshots,
         _watcher: watcher,
+        unlocked: None,
         vault_key: None,
         note_keys: HashMap::new(),
         last_activity: Instant::now(),
@@ -210,7 +211,8 @@ pub fn write_note(
         if crypto::is_encrypted_note(&path) {
             // Encrypted notes are never copied to the history: no plain text outside the vault.
             let key = o.key_for(&path).ok_or(VaultError::Locked)?;
-            return crypto::write_note(&o.vault, &path, &key, &content, None);
+            crypto::write_note(&o.vault, &path, &key, &content, None)?;
+            return o.written_encrypted(&path, &content);
         }
         if let Ok(old) = o.vault.read_note(&path)
             && old != content
@@ -218,7 +220,7 @@ pub fn write_note(
             let _ = o.snapshots.take(&path, &old, now_ms());
         }
         o.vault.write_note(&path, &content)?;
-        o.index.refresh(&o.vault, &path)
+        o.refresh(&path)
     })
 }
 
@@ -231,7 +233,7 @@ pub fn create_note(
 ) -> CommandResult<String> {
     state.with_open(window.label(), |o| {
         let path = o.vault.create_note(&folder, title.as_deref())?;
-        o.index.refresh(&o.vault, &path)?;
+        o.refresh(&path)?;
         Ok(path)
     })
 }
@@ -251,7 +253,7 @@ fn moved(state: &AppState, window: &str, o: &mut OpenVault, from: &str, to: &str
     let vault_path = state.vault_path(window)?;
     state.update_settings(|s| s.favourites_moved(&vault_path, from, Some(to)))?;
     let _ = o.snapshots.moved(from, to);
-    Ok(())
+    o.moved(from, to)
 }
 
 #[tauri::command]
@@ -294,7 +296,7 @@ pub fn trash_entry(window: WebviewWindow, state: State<'_, AppState>, path: Stri
     let vault_path = state.vault_path(&label)?;
     let to = state.with_open(&label, |o| {
         let to = o.vault.trash(&path)?;
-        o.index.forget(&path)?;
+        o.forget(&path)?;
         Ok(to)
     })?;
     state.update_settings(|s| s.favourites_moved(&vault_path, &path, None))?;
@@ -310,7 +312,7 @@ pub fn list_trash(window: WebviewWindow, state: State<'_, AppState>) -> CommandR
 pub fn restore_trash(window: WebviewWindow, state: State<'_, AppState>, name: String) -> CommandResult<String> {
     state.with_open(window.label(), |o| {
         let to = trash::restore(&o.vault, &name)?;
-        o.index.sync(&o.vault)?;
+        o.sync()?;
         Ok(to)
     })
 }
@@ -323,12 +325,12 @@ pub fn empty_trash(window: WebviewWindow, state: State<'_, AppState>, name: Opti
 
 #[tauri::command]
 pub fn search(window: WebviewWindow, state: State<'_, AppState>, query: SearchQuery) -> CommandResult<Vec<SearchHit>> {
-    state.with_open(window.label(), |o| o.index.search(&query))
+    state.with_open(window.label(), |o| o.index().search(&query))
 }
 
 #[tauri::command]
 pub fn list_notes(window: WebviewWindow, state: State<'_, AppState>) -> CommandResult<Vec<NoteSummary>> {
-    state.with_open(window.label(), |o| o.index.notes())
+    state.with_open(window.label(), |o| o.index().notes())
 }
 
 #[tauri::command]
@@ -337,12 +339,12 @@ pub fn resolve_link(
     state: State<'_, AppState>,
     target: String,
 ) -> CommandResult<Option<String>> {
-    state.with_open(window.label(), |o| o.index.resolve(&target))
+    state.with_open(window.label(), |o| o.index().resolve(&target))
 }
 
 #[tauri::command]
 pub fn backlinks(window: WebviewWindow, state: State<'_, AppState>, path: String) -> CommandResult<Vec<Backlink>> {
-    state.with_open(window.label(), |o| o.index.backlinks(&o.vault, &path))
+    state.with_open(window.label(), |o| o.backlinks(&path))
 }
 
 #[tauri::command]
@@ -351,22 +353,22 @@ pub fn unlinked_mentions(
     state: State<'_, AppState>,
     path: String,
 ) -> CommandResult<Vec<Backlink>> {
-    state.with_open(window.label(), |o| o.index.unlinked_mentions(&o.vault, &path))
+    state.with_open(window.label(), |o| o.unlinked_mentions(&path))
 }
 
 #[tauri::command]
 pub fn list_tags(window: WebviewWindow, state: State<'_, AppState>) -> CommandResult<Vec<TagCount>> {
-    state.with_open(window.label(), |o| o.index.tags())
+    state.with_open(window.label(), |o| o.index().tags())
 }
 
 #[tauri::command]
 pub fn note_headings(window: WebviewWindow, state: State<'_, AppState>, path: String) -> CommandResult<Vec<Heading>> {
-    state.with_open(window.label(), |o| o.index.headings(&path))
+    state.with_open(window.label(), |o| o.index().headings(&path))
 }
 
 #[tauri::command]
 pub fn link_graph(window: WebviewWindow, state: State<'_, AppState>) -> CommandResult<Graph> {
-    state.with_open(window.label(), |o| o.index.graph())
+    state.with_open(window.label(), |o| o.index().graph())
 }
 
 /// Throws the index away and builds it again from the notes on disk.
@@ -377,8 +379,8 @@ pub fn rebuild_index(window: WebviewWindow, state: State<'_, AppState>) -> Comma
         let path = state.index_path(o.vault.root());
         let _ = std::fs::remove_file(&path);
         o.index = Index::open(&path).or_else(|_| Index::in_memory())?;
-        o.index.sync(&o.vault)?;
-        o.index.len()
+        o.sync()?;
+        o.index().len()
     })
 }
 
@@ -490,7 +492,7 @@ pub fn create_from_template(
 ) -> CommandResult<String> {
     state.with_open(window.label(), |o| {
         let path = templates::create_from(&o.vault, &folder, &title, template.as_deref(), now.moment())?;
-        o.index.refresh(&o.vault, &path)?;
+        o.refresh(&path)?;
         Ok(path)
     })
 }
@@ -511,7 +513,7 @@ pub fn open_daily_note(window: WebviewWindow, state: State<'_, AppState>, now: N
             now.moment(),
         )?;
         if created {
-            o.index.refresh(&o.vault, &path)?;
+            o.refresh(&path)?;
         }
         Ok(path)
     })
@@ -529,7 +531,7 @@ pub fn quick_capture(state: State<'_, AppState>, text: String, now: Now) -> Comm
     let inbox = settings.vault(&path).inbox;
     let appended = state.with_open("main", |o| {
         let inbox = templates::append_capture(&o.vault, &inbox, &text, now.moment())?;
-        o.index.refresh(&o.vault, &inbox)?;
+        o.refresh(&inbox)?;
         Ok(inbox)
     });
     match appended {
@@ -659,7 +661,7 @@ pub async fn import_zip(app: tauri::AppHandle, window: WebviewWindow, folder: St
     let state = app.state::<AppState>();
     state.with_open(window.label(), |o| {
         let count = export::import_zip(&o.vault, &source, &folder)?;
-        o.index.sync(&o.vault)?;
+        o.sync()?;
         Ok(Some(count))
     })
 }
@@ -699,6 +701,7 @@ pub fn unlock_note(
         let passphrase = secret(passphrase);
         let text = crypto::read_note(&o.vault, &path, &Key::Passphrase(passphrase.clone()))?;
         o.note_keys.insert(path, passphrase);
+        o.reindex_unlocked()?;
         Ok(text)
     })
 }
@@ -707,7 +710,7 @@ pub fn unlock_note(
 pub fn unlock_vault(window: WebviewWindow, state: State<'_, AppState>, passphrase: String) -> CommandResult<()> {
     state.with_open(window.label(), |o| {
         o.vault_key = Some(crypto::unlock_vault_key(&o.vault, &secret(passphrase))?);
-        Ok(())
+        o.reindex_unlocked()
     })
 }
 
@@ -736,7 +739,8 @@ pub fn encrypt_note(
         if let Key::Passphrase(passphrase) = key {
             o.note_keys.insert(to.clone(), passphrase);
         }
-        o.index.forget(&path)?;
+        o.forget(&path)?;
+        o.reindex_unlocked()?;
         Ok(to)
     })
 }
@@ -747,7 +751,8 @@ pub fn decrypt_note(window: WebviewWindow, state: State<'_, AppState>, path: Str
         let key = o.key_for(&path).ok_or(VaultError::Locked)?;
         let to = crypto::decrypt_note(&o.vault, &path, &key)?;
         o.note_keys.remove(&path);
-        o.index.refresh(&o.vault, &to)?;
+        o.forget(&path)?;
+        o.refresh(&to)?;
         Ok(to)
     })
 }
@@ -759,7 +764,7 @@ pub fn encrypt_vault(window: WebviewWindow, state: State<'_, AppState>, passphra
         let identity = crypto::create_vault_key(&o.vault, &secret(passphrase), None)?;
         let count = crypto::encrypt_all(&o.vault, &identity)?;
         o.vault_key = Some(identity);
-        o.index.sync(&o.vault)?;
+        o.sync()?;
         Ok(count)
     })
 }

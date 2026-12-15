@@ -61,6 +61,8 @@ pub struct AppPrefs {
     pub editor_mode: String,
     /// Minutes without input before an encrypted vault locks again; 0 never.
     pub auto_lock_minutes: u32,
+    /// Lock every vault when the computer sleeps or the screen locks.
+    pub lock_on_sleep: bool,
     /// The global Quick Capture shortcut, as Tauri writes it.
     pub quick_capture_shortcut: String,
     pub check_updates: bool,
@@ -71,6 +73,7 @@ impl Default for AppPrefs {
         Self {
             editor_mode: "live".into(),
             auto_lock_minutes: 10,
+            lock_on_sleep: true,
             quick_capture_shortcut: "CommandOrControl+Shift+N".into(),
             check_updates: true,
         }

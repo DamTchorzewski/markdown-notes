@@ -184,12 +184,38 @@ impl Vault {
     pub fn notes_under(&self, folder: &str) -> Result<Vec<NoteFile>> {
         let mut notes = Vec::new();
         let dir = self.folder_path(folder)?;
-        self.collect_notes(&dir, &mut notes)?;
+        self.collect_notes(&dir, is_note_name, &mut notes)?;
         notes.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(notes)
     }
 
-    fn collect_notes(&self, dir: &Path, notes: &mut Vec<NoteFile>) -> Result<()> {
+    /// Every encrypted note (`*.md.age`) under `folder`, like [`Vault::notes_under`].
+    pub fn encrypted_notes_under(&self, folder: &str) -> Result<Vec<NoteFile>> {
+        let mut notes = Vec::new();
+        let dir = self.folder_path(folder)?;
+        self.collect_notes(&dir, crate::crypto::is_encrypted_note, &mut notes)?;
+        notes.sort_by(|a, b| a.path.cmp(&b.path));
+        Ok(notes)
+    }
+
+    /// The modification time and size of an encrypted note, or `None` when it is gone.
+    pub fn encrypted_file(&self, rel: &str) -> Result<Option<NoteFile>> {
+        if !crate::crypto::is_encrypted_note(rel) {
+            return Err(VaultError::NotANote(rel.to_owned()));
+        }
+        match fs::metadata(self.resolve(rel)?) {
+            Ok(meta) if meta.is_file() => Ok(Some(NoteFile {
+                path: rel.to_owned(),
+                modified_ms: modified_ms(&meta),
+                size: meta.len(),
+            })),
+            Ok(_) => Ok(None),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn collect_notes(&self, dir: &Path, wanted: fn(&str) -> bool, notes: &mut Vec<NoteFile>) -> Result<()> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
@@ -198,9 +224,9 @@ impl Vault {
             }
             let file_type = entry.file_type()?;
             if file_type.is_dir() {
-                self.collect_notes(&entry.path(), notes)?;
+                self.collect_notes(&entry.path(), wanted, notes)?;
             } else if file_type.is_file()
-                && is_note_name(&name)
+                && wanted(&name)
                 && let Some(path) = self.relative(&entry.path())
             {
                 let meta = entry.metadata()?;

@@ -103,6 +103,7 @@ export function createFakeBackend() {
     app: {
       editorMode: "live",
       autoLockMinutes: 10,
+      lockOnSleep: true,
       quickCaptureShortcut: "CommandOrControl+Shift+N",
       checkUpdates: false,
     },

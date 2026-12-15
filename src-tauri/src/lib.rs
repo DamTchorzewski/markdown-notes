@@ -5,14 +5,15 @@
 
 mod capture;
 mod commands;
+mod presence;
 mod state;
 mod watcher;
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use tauri::{Emitter, Manager};
 
-/// How often the auto-lock looks at the idle time of encrypted vaults.
+/// How often the auto-lock looks at the idle time of encrypted vaults, the clock (sleep) and the screen lock.
 const LOCK_CHECK: Duration = Duration::from_secs(15);
 
 /// Starts the app; called by `main.rs` (and by the mobile entry points Tauri generates, unused here).
@@ -97,20 +98,30 @@ pub fn run() {
         .expect("error while running Markdown Notes");
 }
 
-/// Forgets the keys of a vault that saw no command for the configured minutes and tells its window.
+/// Forgets the keys of a vault that saw no command for the configured minutes, and of every vault when the computer
+/// slept or its screen is locked (unless turned off), and tells the windows.
 fn start_auto_lock(app: tauri::AppHandle) {
     std::thread::spawn(move || {
+        let mut last_check = SystemTime::now();
         loop {
             std::thread::sleep(LOCK_CHECK);
+            let now = SystemTime::now();
+            let slept = presence::slept(last_check, now, LOCK_CHECK);
+            last_check = now;
             let state = app.state::<state::AppState>();
-            let minutes = state.load_settings().unwrap_or_default().app.auto_lock_minutes;
-            if minutes == 0 {
+            let prefs = state.load_settings().unwrap_or_default().app;
+            let limit =
+                (prefs.auto_lock_minutes > 0).then(|| Duration::from_secs(u64::from(prefs.auto_lock_minutes) * 60));
+            let mut any_unlocked = false;
+            state.for_each_open(|_, open| any_unlocked |= open.is_unlocked());
+            if !any_unlocked {
                 continue;
             }
-            let limit = Duration::from_secs(u64::from(minutes) * 60);
+            let away = prefs.lock_on_sleep && (slept || presence::screen_locked());
             let mut locked = Vec::new();
             state.for_each_open(|label, open| {
-                if open.is_unlocked() && open.last_activity.elapsed() >= limit {
+                let idle = limit.is_some_and(|limit| open.last_activity.elapsed() >= limit);
+                if open.is_unlocked() && (away || idle) {
                     open.lock();
                     locked.push(label.to_owned());
                 }

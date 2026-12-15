@@ -93,6 +93,7 @@
     "inbox": "Notatka-skrzynka na szybkie notatki",
     "autoLock": "Zablokuj po tylu minutach bez używania",
     "autoLockHint": "Dotyczy notatek chronionych hasłem. 0 oznacza nigdy.",
+    "lockOnSleep": "Blokuj też, gdy komputer usypia lub ekran zostaje zablokowany",
     "shortcut": "Skrót do szybkiej notatki",
     "shortcutHint": "Działa nawet, gdy aplikacja jest w tle, na przykład CommandOrControl+Shift+N",
     "checkUpdates": "Sprawdzaj nowe wersje przy starcie"

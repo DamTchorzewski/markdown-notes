@@ -22,6 +22,8 @@ export interface AppPrefs {
   editorMode: string;
   /** 0 turns auto-lock off. */
   autoLockMinutes: number;
+  /** Lock when the computer sleeps or the screen locks. */
+  lockOnSleep: boolean;
   quickCaptureShortcut: string;
   checkUpdates: boolean;
 }
