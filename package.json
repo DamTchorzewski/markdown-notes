@@ -1,6 +1,6 @@
 {
   "name": "markdown-notes",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Local-first Markdown notes for your own folder: live preview, wiki links and backlinks, full-text search, encryption. Tauri + Rust.",
   "author": "DamReboot IT Damian Chabracki",
   "license": "MIT",
