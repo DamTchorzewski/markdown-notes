@@ -5,6 +5,7 @@
 
 mod capture;
 mod commands;
+mod extras;
 mod presence;
 mod state;
 mod watcher;
@@ -93,6 +94,14 @@ pub fn run() {
             commands::encrypt_vault,
             commands::check_update,
             commands::install_update,
+            extras::sync_status,
+            extras::sync_configure,
+            extras::sync_unlock,
+            extras::sync_now,
+            extras::semantic_status,
+            extras::semantic_update,
+            extras::semantic_search,
+            extras::semantic_clear,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Markdown Notes");

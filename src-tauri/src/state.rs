@@ -145,6 +145,12 @@ fn key_for(vault_key: Option<&Identity>, note_keys: &HashMap<String, SecretStrin
 }
 
 pub struct AppState {
+    /// Unlocked sync keys, by vault path (in memory only, like the vault key).
+    pub sync_keys: Mutex<HashMap<String, std::sync::Arc<vault_core::sync::SyncKey>>>,
+    /// The time of the last successful sync, by vault path (ms since 1970).
+    pub last_sync: Mutex<HashMap<String, i64>>,
+    /// Vaults with a sync or a semantic update running, so a second one waits for the first.
+    pub busy: Mutex<std::collections::HashSet<String>>,
     /// By window label.
     open: Mutex<BTreeMap<String, OpenVault>>,
     /// The path each window opened its vault with (the key of its preferences in the settings).
@@ -158,6 +164,9 @@ pub struct AppState {
 impl AppState {
     pub fn new(settings_path: PathBuf, cache_dir: PathBuf, data_dir: PathBuf) -> Self {
         Self {
+            sync_keys: Mutex::new(HashMap::new()),
+            last_sync: Mutex::new(HashMap::new()),
+            busy: Mutex::new(std::collections::HashSet::new()),
             open: Mutex::new(BTreeMap::new()),
             paths: Mutex::new(BTreeMap::new()),
             settings_path,
@@ -226,6 +235,32 @@ impl AppState {
             .join(format!("{:016x}", fnv1a(vault_root.to_string_lossy().as_bytes())))
     }
 
+    /// The local Git clone and sync state of a vault, in the app data folder.
+    pub fn sync_dir(&self, vault_root: &Path) -> PathBuf {
+        self.data_dir
+            .join("sync")
+            .join(format!("{:016x}", fnv1a(vault_root.to_string_lossy().as_bytes())))
+    }
+
+    /// The semantic index of a vault, in the cache folder (it can be rebuilt at any time).
+    pub fn semantic_path(&self, vault_root: &Path) -> PathBuf {
+        self.cache_dir.join("semantic").join(format!(
+            "{:016x}.sqlite",
+            fnv1a(vault_root.to_string_lossy().as_bytes())
+        ))
+    }
+
+    /// The vault of `window`, as a copy that can be used without holding the lock (long sync or embedding runs).
+    pub fn vault_of(&self, window: &str) -> Result<Vault, VaultError> {
+        self.with_open(window, |o| Ok(o.vault.clone()))
+    }
+
+    /// Marks `key` busy until the guard is dropped; `None` when it already is.
+    pub fn start_busy(&self, key: String) -> Option<BusyGuard<'_>> {
+        let mut busy = self.busy.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        busy.insert(key.clone()).then_some(BusyGuard { state: self, key })
+    }
+
     pub fn load_settings(&self) -> Result<Settings, VaultError> {
         Settings::load(&self.settings_path)
     }
@@ -239,5 +274,21 @@ impl AppState {
         f(&mut settings);
         settings.save(&self.settings_path)?;
         Ok(settings)
+    }
+}
+
+/// Clears a busy mark when dropped.
+pub struct BusyGuard<'a> {
+    state: &'a AppState,
+    key: String,
+}
+
+impl Drop for BusyGuard<'_> {
+    fn drop(&mut self) {
+        self.state
+            .busy
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.key);
     }
 }
