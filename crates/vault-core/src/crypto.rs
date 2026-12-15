@@ -33,12 +33,12 @@ pub fn is_encrypted_note(name: &str) -> bool {
     name.strip_suffix(AGE_EXTENSION).is_some_and(is_note_name)
 }
 
-fn crypto_error(error: impl std::fmt::Display) -> VaultError {
+pub(crate) fn crypto_error(error: impl std::fmt::Display) -> VaultError {
     VaultError::Crypto(error.to_string())
 }
 
 /// scrypt work factor: age's default targets about a second; tests pass a small one.
-fn encrypt_passphrase(plain: &[u8], passphrase: &SecretString, work_factor: Option<u8>) -> Result<Vec<u8>> {
+pub(crate) fn encrypt_passphrase(plain: &[u8], passphrase: &SecretString, work_factor: Option<u8>) -> Result<Vec<u8>> {
     if passphrase.expose_secret().chars().count() < 8 {
         return Err(VaultError::Crypto("the passphrase needs at least 8 characters".into()));
     }
@@ -51,7 +51,7 @@ fn encrypt_passphrase(plain: &[u8], passphrase: &SecretString, work_factor: Opti
     write_with(encryptor, plain)
 }
 
-fn encrypt_key(plain: &[u8], identity: &age::x25519::Identity) -> Result<Vec<u8>> {
+pub(crate) fn encrypt_key(plain: &[u8], identity: &age::x25519::Identity) -> Result<Vec<u8>> {
     let recipient = identity.to_public();
     let encryptor =
         age::Encryptor::with_recipients(std::iter::once(&recipient as &dyn age::Recipient)).map_err(crypto_error)?;

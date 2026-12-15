@@ -29,6 +29,10 @@ pub enum VaultError {
     WrongPassphrase,
     #[error("the vault is locked")]
     Locked,
+    #[error("sync: {0}")]
+    Sync(String),
+    #[error("semantic search: {0}")]
+    Semantic(String),
 }
 
 impl VaultError {
@@ -48,6 +52,8 @@ impl VaultError {
             Self::Crypto(_) => "crypto",
             Self::WrongPassphrase => "wrongPassphrase",
             Self::Locked => "locked",
+            Self::Sync(_) => "sync",
+            Self::Semantic(_) => "semantic",
         }
     }
 }
