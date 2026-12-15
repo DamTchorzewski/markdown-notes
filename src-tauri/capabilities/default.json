@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The app's windows may call its own commands and nothing else: no file-system, shell or HTTP plugin. A window may close itself (Quick Capture).",
+  "windows": ["main", "capture", "vault-*"],
+  "permissions": ["core:default", "core:window:allow-close"]
+}

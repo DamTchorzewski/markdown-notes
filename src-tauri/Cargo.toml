@@ -1,0 +1,31 @@
+[package]
+name = "markdown-notes"
+description = "Local-first Markdown notes for your own folder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "markdown_notes_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-updater = "2"
+base64 = "0.22"
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+serde.workspace = true
+serde_json.workspace = true
+vault-core = { path = "../crates/vault-core" }
+
+[lints]
+workspace = true

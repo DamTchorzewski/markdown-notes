@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+dist
+coverage
+target
+src-tauri/gen
+src-tauri/icons
+playwright-report
+test-results
+CHANGELOG.md
+.scratch
+.claude
