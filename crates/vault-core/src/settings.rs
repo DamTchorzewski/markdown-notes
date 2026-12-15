@@ -38,6 +38,9 @@ pub struct VaultPrefs {
     pub templates_folder: String,
     /// Where Quick Capture appends: a note path.
     pub inbox: String,
+    /// The Git remote the vault syncs with (docs/adr/0009-encrypted-git-sync.md); none turns sync off.
+    pub sync_remote: Option<String>,
+    pub sync_branch: String,
 }
 
 impl Default for VaultPrefs {
@@ -49,6 +52,8 @@ impl Default for VaultPrefs {
             daily_template: None,
             templates_folder: "Templates".into(),
             inbox: "Inbox.md".into(),
+            sync_remote: None,
+            sync_branch: "main".into(),
         }
     }
 }
@@ -66,6 +71,10 @@ pub struct AppPrefs {
     /// The global Quick Capture shortcut, as Tauri writes it.
     pub quick_capture_shortcut: String,
     pub check_updates: bool,
+    /// Local semantic search through Ollama (docs/adr/0010-local-semantic-search.md); off by default.
+    pub semantic_enabled: bool,
+    pub semantic_model: String,
+    pub ollama_port: u16,
 }
 
 impl Default for AppPrefs {
@@ -76,6 +85,9 @@ impl Default for AppPrefs {
             lock_on_sleep: true,
             quick_capture_shortcut: "CommandOrControl+Shift+N".into(),
             check_updates: true,
+            semantic_enabled: false,
+            semantic_model: crate::semantic::DEFAULT_MODEL.into(),
+            ollama_port: crate::semantic::DEFAULT_PORT,
         }
     }
 }
