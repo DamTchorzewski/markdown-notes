@@ -1,20 +1,27 @@
+<p align="center">
+  <img src="docs/images/logo.svg" alt="" width="56" height="56">
+</p>
+
 <h1 align="center">Notewright</h1>
 
-<p align="center"><b>Local-first notes as plain Markdown files in a folder you own: live preview, wiki links and
-backlinks, full-text search and optional encryption, in a small desktop app for Windows, macOS and Linux.</b></p>
+<p align="center"><b>Local-first notes as plain Markdown files in a folder you own.</b><br>
+Live preview, wiki links and backlinks, full-text search, a map of links, a Kanban board and optional encryption, in a small desktop app for Windows, macOS and Linux.</p>
 
 <p align="center">
-  <a href="https://github.com/DamTchorzewski/markdown-notes/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/markdown-notes/build.yml?branch=main&style=flat&label=build"></a>
-  <a href="https://github.com/DamTchorzewski/markdown-notes/releases"><img alt="Release" src="https://img.shields.io/github/v/release/DamTchorzewski/markdown-notes?style=flat&include_prereleases"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat"></a>
-  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat">
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-1.100-B7410E?style=flat">
+  <a href="https://github.com/DamTchorzewski/markdown-notes/actions/workflows/build.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/markdown-notes/build.yml?branch=main&style=flat&label=CI"></a>
+  <a href="https://github.com/DamTchorzewski/markdown-notes/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/DamTchorzewski/markdown-notes?style=flat&color=c2553f&include_prereleases"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-c2553f?style=flat"></a>
+  <a href="https://tauri.app"><img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-c2553f?style=flat"></a>
+  <a href="https://www.rust-lang.org"><img alt="Rust 1.100" src="https://img.shields.io/badge/Rust-1.100-c2553f?style=flat"></a>
+  <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-c2553f?style=flat"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/hero.gif" alt="Notewright: writing a wiki link, moving a task on the board, the map of links and the command palette" width="860">
 </p>
 
 > **Status:** feature-complete for most of `v1.0.0`, private until the release. What works and what is left is in
 > [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
-
-<p align="center"><img src="docs/images/hero.gif" alt="Notewright: writing a wiki link, moving a task on the board, the map of links and the command palette" width="900"></p>
 
 ## Features
 
