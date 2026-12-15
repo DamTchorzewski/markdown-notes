@@ -22,8 +22,8 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   break on any OS are refused; every path is checked to stay inside the vault. Several vaults, each in its own window
   ("Open another notes folder in a new window", recent vaults in the palette). Obsidian vaults open as they are
   (`.obsidian/` untouched, its attachment folder used).
-- **Editor** (CodeMirror 6): Live Preview, Split, Source and Focus (Ctrl+E switches, Ctrl+. or Esc for Focus); GFM
-  tables, task lists that toggle, code blocks with highlighting and a Copy button, KaTeX, Mermaid, callouts; slash
+- **Editor** (CodeMirror 6): Live Preview, Split (the preview follows the source's scroll), Source and Focus
+  (Ctrl+E switches, Ctrl+. or Esc for Focus); GFM tables, task lists that toggle, code blocks with highlighting and a Copy button, KaTeX, Mermaid, callouts; slash
   commands (`/table`, `/code`, `/date`, `/callout`, `/heading`, `/task`, `/math`, `/mermaid`, `/template` …); Ctrl+B,
   Ctrl+I, Ctrl+K (link with a selection, else the palette); words, characters and reading time; autosave with
   atomic writes.
@@ -36,7 +36,8 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   properties panel, map of links (filters by folder and tag, local graph of the open note), earlier versions (at most one per 5
   minutes, 50 per note, outside the vault) with a line diff and restore.
 - **Media and export**: paste or drop images and files into a note (stored in the attachment folder, relative link);
-  save a note as `.md`, as a self-contained `.html` or as PDF (print dialog); `.zip` backup of the vault and import
+  save a note as `.md` (the images and files it embeds copied into `<name> files/` next to it, links
+  rewritten), as a self-contained `.html` or as PDF (print dialog); `.zip` backup of the vault and import
   of a `.zip` (never overwrites).
 - **Encryption** ([ADR 0008](adr/0008-vault-key-and-auto-lock.md)): lock one note with its own password or all notes
   with one vault password (`age`, files readable with `age -d`); keys only in memory; "Lock now" and auto-lock after
@@ -53,8 +54,6 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 - Locked vault: full-text search and backlinks while unlocked (an index kept in memory); today encrypted notes are
   left out of the index.
 - Auto-lock on sleep or screen lock (today: after the idle time only).
-- Split view: scroll kept in step between source and preview.
-- `.md` export with its attachments copied next to it (today: the note's text).
 - Interoperability test against a file made by the `age` CLI (today: our files are checked with the library's own
   decryptor).
 - README hero GIF and screenshots; a manual smoke test of the installers on Windows, macOS and Linux.

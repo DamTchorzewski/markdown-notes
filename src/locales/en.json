@@ -197,6 +197,7 @@
     "html": "Save as web page (.html)",
     "pdf": "Print or save as PDF",
     "saved": "Saved to {{path}}",
+    "savedWithFiles": "Saved to {{path}} with {{count}} attached files",
     "backup": "Back up all notes (.zip)",
     "backedUp_one": "Backup with {{count}} file saved to {{path}}",
     "backedUp_other": "Backup with {{count}} files saved to {{path}}",

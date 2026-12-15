@@ -582,6 +582,34 @@ pub async fn export_file(
     Ok(Some(path.display().to_string()))
 }
 
+/// Saves a note as `.md` where the user chooses, with the files it embeds copied into `<name> files/` next to it;
+/// (path, files copied) or `None` when cancelled.
+#[tauri::command]
+pub async fn export_markdown(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    note: String,
+    name: String,
+    content: String,
+) -> CommandResult<Option<(String, usize)>> {
+    let chosen: Option<PathBuf> = ask(|tx| {
+        app.dialog()
+            .file()
+            .set_file_name(name)
+            .add_filter("MD", &["md"])
+            .save_file(move |p| {
+                let _ = tx.send(p.and_then(|p| p.into_path().ok()));
+            });
+    })
+    .await;
+    let Some(dest) = chosen else { return Ok(None) };
+    let state = app.state::<AppState>();
+    let count = state.with_open(window.label(), |o| {
+        export::note_with_attachments(&o.vault, &note, &content, &dest)
+    })?;
+    Ok(Some((dest.display().to_string(), count)))
+}
+
 /// Prints the window (the UI shows the note alone first); "Save as PDF" in the system dialog makes the PDF.
 #[tauri::command]
 pub fn print_window(window: WebviewWindow) -> CommandResult<()> {

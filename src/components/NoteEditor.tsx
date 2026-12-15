@@ -342,6 +342,24 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
     };
   }, [outside, path]);
 
+  // Split view: the preview follows the editor's scroll position (by proportion; the two heights differ).
+  useEffect(() => {
+    const editor = view.current;
+    if (mode !== "split" || !editor) return;
+    const source = editor.scrollDOM;
+    const onScroll = () => {
+      const target = source.closest(".editor-body")?.querySelector<HTMLElement>(".preview");
+      if (!target) return;
+      const range = source.scrollHeight - source.clientHeight;
+      const ratio = range > 0 ? source.scrollTop / range : 0;
+      target.scrollTop = ratio * (target.scrollHeight - target.clientHeight);
+    };
+    source.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      source.removeEventListener("scroll", onScroll);
+    };
+  }, [mode, loaded]);
+
   useEffect(() => {
     const editor = view.current;
     if (!jump || !editor) return;
