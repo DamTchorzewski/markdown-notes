@@ -79,6 +79,8 @@ const DEFAULT_PREFS: VaultPrefs = {
   dailyTemplate: null,
   templatesFolder: "Templates",
   inbox: "Inbox.md",
+  syncRemote: null,
+  syncBranch: "main",
 };
 
 const formatMoment = (format: string, now: Now) => {
@@ -106,8 +108,13 @@ export function createFakeBackend() {
       lockOnSleep: true,
       quickCaptureShortcut: "CommandOrControl+Shift+N",
       checkUpdates: false,
+      semanticEnabled: false,
+      semanticModel: "nomic-embed-text",
+      ollamaPort: 11434,
     },
   };
+  /** The fake sync: whether the passphrase was given, and the last sync time. */
+  const syncState = { unlocked: false, lastSync: null as number | null, pushed: false };
   let prefs: VaultPrefs = { ...DEFAULT_PREFS };
   /** Where trashed entries came from (`.trash/<name>` → path). */
   const trashFrom = new Map<string, { from: string; deletedMs: number }>();
@@ -123,6 +130,14 @@ export function createFakeBackend() {
   const touch = (path: string) => modified.set(path, (clock += 60_000));
   for (const path of entries.keys()) touch(path);
   let open = false;
+
+  const syncStatusOf = () => ({
+    remote: prefs.syncRemote,
+    branch: prefs.syncBranch,
+    unlocked: syncState.unlocked,
+    gitAvailable: true,
+    lastSync: syncState.lastSync,
+  });
 
   const notes = () =>
     [...entries]
@@ -654,6 +669,38 @@ export function createFakeBackend() {
     },
     check_update: () => null,
     install_update: () => null,
+    sync_status: () => syncStatusOf(),
+    sync_configure: ({ remote, branch }: { remote: string | null; branch: string }) => {
+      const next = remote?.trim() || null;
+      if (next && /^[a-z]+:\/\/[^/@]*:[^/@]*@/i.test(next)) fail("sync", "the address contains a password or token");
+      if (next !== prefs.syncRemote) Object.assign(syncState, { unlocked: false, lastSync: null, pushed: false });
+      prefs = { ...prefs, syncRemote: next, syncBranch: branch.trim() || "main" };
+      return syncStatusOf();
+    },
+    sync_unlock: ({ passphrase }: { passphrase: string }) => {
+      if (!prefs.syncRemote) fail("sync", "no remote is set");
+      checkPassphrase(passphrase);
+      syncState.unlocked = true;
+      return syncStatusOf();
+    },
+    sync_now: () => {
+      if (!syncState.unlocked) fail("locked", "sync");
+      const pushed = syncState.pushed ? 0 : entries.size;
+      Object.assign(syncState, { pushed: true, lastSync: (clock += 60_000) });
+      return { pulled: 0, pushed, conflicts: [], skipped: [] };
+    },
+    semantic_status: () => ({
+      enabled: settings.app.semanticEnabled,
+      model: settings.app.semanticModel,
+      // The demo has no Ollama: the panel shows how to install it.
+      ollama: { running: false, models: [], hasModel: false },
+      notes: 0,
+      total: notes().length,
+      encryptedVault: vaultPassphrase !== null,
+    }),
+    semantic_update: () => fail("semantic", "Ollama is not running"),
+    semantic_search: () => [],
+    semantic_clear: () => null,
   };
 }
 
