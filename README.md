@@ -14,6 +14,8 @@ backlinks, full-text search and optional encryption, in a small desktop app for 
 > **Status:** feature-complete for most of `v1.0.0`, private until the release. What works and what is left is in
 > [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img src="docs/images/screenshot-light.png" alt="Notewright: folders and tags on the left, a note with breadcrumbs and tags in the middle, ask, map and backlinks on the right" width="900"></picture></p>
+
 ## Features
 
 - **Your folder is the vault**: plain `.md` files you can open anywhere, Obsidian vaults included; deleted notes go
@@ -27,6 +29,11 @@ backlinks, full-text search and optional encryption, in a small desktop app for 
 - **Media and export**: paste or drop images (stored next to your notes), save as `.md`, `.html` or PDF.
 - **Private by design**: lock a note or the whole vault with a password (`age`), auto-lock when idle, no account, no
   telemetry; the only network call is the optional update check ([docs/privacy.md](docs/privacy.md)).
+- **Map and board**: a fast map of links with folder and tag filters and neighbour highlight; a note's task lists
+  as a Kanban board that writes back to the Markdown.
+- **Sync through your own Git repository**, end-to-end encrypted with `age` ([ADR 0009](docs/adr/0009-encrypted-git-sync.md)).
+- **Ask your notes**: optional search by meaning with a local Ollama, off by default, nothing leaves the computer
+  ([ADR 0010](docs/adr/0010-local-semantic-search.md)).
 - **Quick Capture**: Ctrl+Shift+N from anywhere appends a thought to your inbox note.
 - **Polish and English**, light and dark, keyboard first, tested for WCAG 2.2 AA.
 
