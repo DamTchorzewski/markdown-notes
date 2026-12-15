@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { linkGraph, type Graph } from "../lib/ipc";
-import { RIGHT_TABS, TAB_KEY, type RightTab } from "../lib/panels";
 import { noteTitle } from "../lib/paths";
 import { hasWebGL } from "../lib/webgl";
 import { AskPanel } from "./AskPanel";
@@ -13,8 +12,6 @@ interface Props {
   /** The open note, or null (none, or an encrypted one whose links are not shown). */
   path: string | null;
   revision: number;
-  tab: RightTab;
-  onTab: (tab: RightTab) => void;
   onOpen: (path: string, line?: number) => void;
   onJump: (line: number) => void;
   onSettings: () => void;
@@ -94,38 +91,28 @@ function LocalGraph({
   );
 }
 
-/** The right-hand panel: the open note (outline, backlinks), its local graph, and semantic search. */
-export function RightPanel({ path, revision, tab, onTab, onOpen, onJump, onSettings, onError }: Props) {
+/** The right-hand panel, top to bottom: ask the notes (local AI), the open note's links map, then its backlinks. */
+export function RightPanel({ path, revision, onOpen, onJump, onSettings, onError }: Props) {
   const { t } = useTranslation();
   return (
-    <aside className="right-panel" aria-label={t("panel.label")}>
-      <div className="panel-tabs" role="tablist" aria-label={t("panel.tabs")}>
-        {RIGHT_TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`right-tab-${name}`}
-            aria-controls="right-tabpanel"
-            aria-selected={tab === name}
-            className={tab === name ? "active" : ""}
-            onClick={() => {
-              localStorage.setItem(TAB_KEY, name);
-              onTab(name);
-            }}
-          >
-            {t(`panel.tab.${name}`)}
-          </button>
-        ))}
-      </div>
-      <div className="panel-body" role="tabpanel" id="right-tabpanel" aria-labelledby={`right-tab-${tab}`}>
-        {tab === "ask" && <AskPanel revision={revision} onOpen={onOpen} onSettings={onSettings} />}
-        {tab !== "ask" && !path && <p className="muted">{t("panel.noNote")}</p>}
-        {tab === "note" && path && (
-          <NotePanel path={path} revision={revision} onOpen={onOpen} onJump={onJump} onError={onError} />
+    <aside className="right-panel" aria-label={t("panel.rightLabel")}>
+      <section className="panel-section ask-section" aria-labelledby="ask-title">
+        <h2 id="ask-title">{t("ask.title")}</h2>
+        <AskPanel revision={revision} onOpen={onOpen} onSettings={onSettings} />
+      </section>
+      <section className="panel-section graph-section" aria-labelledby="local-graph-title">
+        <h2 id="local-graph-title">{t("panel.tab.graph")}</h2>
+        {path ? (
+          <LocalGraph path={path} revision={revision} onOpen={onOpen} onError={onError} />
+        ) : (
+          <p className="muted">{t("panel.noNote")}</p>
         )}
-        {tab === "graph" && path && <LocalGraph path={path} revision={revision} onOpen={onOpen} onError={onError} />}
-      </div>
+      </section>
+      {path && (
+        <section className="panel-section note-section">
+          <NotePanel path={path} revision={revision} onOpen={onOpen} onJump={onJump} onError={onError} />
+        </section>
+      )}
     </aside>
   );
 }

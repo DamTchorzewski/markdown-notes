@@ -55,7 +55,6 @@ test("sync refuses an address with a token and syncs after the passphrase", asyn
 test("semantic search is off by default and explains a missing Ollama", async ({ page }) => {
   const external = blockExternalRequests(page);
   await openDemoVault(page);
-  await page.getByRole("tab", { name: "Ask" }).click();
   await expect(page.getByRole("heading", { name: "Semantic search is off" })).toBeVisible();
   await page.getByRole("button", { name: "Turn on in Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
@@ -69,7 +68,6 @@ test("semantic search is off by default and explains a missing Ollama", async ({
 test("the right panel shows the local graph of the open note", async ({ page }) => {
   await openDemoVault(page);
   await entry(page, "Welcome").click();
-  await page.getByRole("tab", { name: "Graph" }).click();
   const neighbours = page.getByRole("list", { name: "Welcome and 1 linked note" });
   await neighbours.getByRole("button", { name: "Plan" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible();

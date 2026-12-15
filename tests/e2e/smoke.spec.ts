@@ -27,5 +27,5 @@ test("an opened vault is listed as recent after closing it", async ({ page }) =>
   await page.getByRole("button", { name: "Close vault" }).click();
   await expect(page.getByRole("heading", { name: "Recent vaults" })).toBeVisible();
   await page.getByRole("button", { name: "/demo/Notes", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Notes", exact: true })).toBeVisible();
 });

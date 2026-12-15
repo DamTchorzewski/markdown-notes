@@ -27,7 +27,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`settings, trash and map: no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openDemoVault(page);
-    await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
     await expectNoViolations(page);
     await page.keyboard.press("Escape");
@@ -45,10 +45,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await entry(page, "Plan").click();
     await page.getByRole("button", { name: "Board", exact: true }).click();
     await expect(page.getByRole("region", { name: "Board of Plan" })).toBeVisible();
-    await page.getByRole("tab", { name: "Ask" }).click();
     await expect(page.getByRole("heading", { name: "Semantic search is off" })).toBeVisible();
     await expectNoViolations(page);
-    await page.getByRole("tab", { name: "Graph" }).click();
     await expect(page.getByRole("list", { name: /^Plan and / })).toBeVisible();
     await expectNoViolations(page);
     await page.getByRole("button", { name: "Sync off" }).click();

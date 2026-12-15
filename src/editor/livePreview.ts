@@ -12,6 +12,8 @@ export interface PreviewOptions {
   loadImage: (target: string) => Promise<string | null>;
   copyLabel: string;
   copiedLabel: string;
+  /** The word before the folded front matter's keys. */
+  propertiesLabel?: string;
 }
 
 /** True when the selection touches the lines from `from` to `to`. */
@@ -141,6 +143,25 @@ class BlockWidget extends WidgetType {
   }
   ignoreEvent() {
     return false;
+  }
+}
+
+/** The YAML front matter, folded to one quiet line (its keys); the values are in the properties panel. */
+class FrontMatterWidget extends WidgetType {
+  constructor(
+    readonly keys: string,
+    readonly label: string,
+  ) {
+    super();
+  }
+  override eq(other: FrontMatterWidget) {
+    return other.keys === this.keys && other.label === this.label;
+  }
+  toDOM() {
+    const el = document.createElement("div");
+    el.className = "cm-front-matter";
+    el.textContent = this.keys ? `${this.label}: ${this.keys}` : this.label;
+    return el;
   }
 }
 
@@ -334,6 +355,33 @@ function blockDecorations(state: EditorState, options: PreviewOptions): Decorati
       return undefined;
     },
   });
+  // Front matter: `---` on the first line up to the next `---` line.
+  if (state.doc.lines > 1 && state.doc.line(1).text.trim() === "---") {
+    for (let n = 2; n <= state.doc.lines; n++) {
+      const l = state.doc.line(n);
+      if (l.text.trim() !== "---") continue;
+      // The cursor a note opens with (position 0) does not unfold it; moving into it does.
+      const main = state.selection.main;
+      const fresh = state.selection.ranges.length === 1 && main.empty && main.head === 0;
+      if (fresh || !selectionTouches(state, 0, l.to)) {
+        const keys = state.doc
+          .sliceString(state.doc.line(2).from, l.from)
+          .split("\n")
+          .map((line) => /^([^\s#][^:]*):/.exec(line)?.[1]?.trim())
+          .filter(Boolean)
+          .join(", ");
+        blocks.push({
+          from: 0,
+          to: l.to,
+          deco: Decoration.replace({
+            widget: new FrontMatterWidget(keys, options.propertiesLabel ?? "Properties"),
+            block: true,
+          }),
+        });
+      }
+      break;
+    }
+  }
   // $$ … $$ blocks: not in the grammar either.
   for (let n = 1; n <= state.doc.lines; n++) {
     const l = state.doc.line(n);
