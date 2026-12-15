@@ -933,14 +933,18 @@ export function Workspace({ vault, onClose }: Props) {
             }}
             onRename={(path, name) =>
               void run(async () => {
-                const to = await renameEntry(path, name);
-                setOpen((current) => current && rebase(current, path, to));
+                const moved = await renameEntry(path, name);
+                setOpen((current) => current && rebase(current, path, moved.path));
+                if (moved.waiting > 0)
+                  setMessage({ text: t("tree.linksWaiting", { count: moved.waiting }), error: false });
               })
             }
             onMove={(path, folder) =>
               void run(async () => {
-                const to = await moveEntry(path, folder);
-                setOpen((current) => current && rebase(current, path, to));
+                const moved = await moveEntry(path, folder);
+                setOpen((current) => current && rebase(current, path, moved.path));
+                if (moved.waiting > 0)
+                  setMessage({ text: t("tree.linksWaiting", { count: moved.waiting }), error: false });
               })
             }
             onTrash={(path) =>

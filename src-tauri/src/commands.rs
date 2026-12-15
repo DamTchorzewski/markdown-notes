@@ -18,7 +18,9 @@ use vault_core::settings::{AppPrefs, VaultPrefs};
 use vault_core::snapshots::{Snapshot, Snapshots};
 use vault_core::templates::{self, Moment};
 use vault_core::trash::{self, TrashEntry};
-use vault_core::{Index, SearchQuery, Settings, TreeNode, Vault, VaultError, attachments, export, links};
+use vault_core::{
+    Index, SearchQuery, Settings, TreeNode, Vault, VaultError, attachments, export, links, pending_links,
+};
 
 use crate::state::{AppState, OpenVault};
 use crate::watcher;
@@ -257,20 +259,33 @@ fn moved(state: &AppState, window: &str, o: &mut OpenVault, from: &str, to: &str
     o.moved(from, to)
 }
 
+/// Where a renamed or moved entry is now, and how many locked notes will get their links updated when unlocked.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MovedEntry {
+    path: String,
+    waiting: usize,
+}
+
 #[tauri::command]
 pub fn rename_entry(
     window: WebviewWindow,
     state: State<'_, AppState>,
     path: String,
     new_name: String,
-) -> CommandResult<String> {
+) -> CommandResult<MovedEntry> {
     let label = window.label().to_owned();
     state.with_open(&label, |o| {
         let plan = links::plan_move(&o.vault, &o.index, &path)?;
+        let notes = pending_links::notes_at(&o.vault, &path)?;
         let to = o.vault.rename(&path, &new_name)?;
         links::apply_move(&o.vault, &mut o.index, &plan, &path, &to)?;
         moved(&state, &label, o, &path, &to)?;
-        Ok(to)
+        let encrypted = o.encrypted_links_moved(&notes, &path, &to)?;
+        Ok(MovedEntry {
+            path: to,
+            waiting: encrypted.waiting,
+        })
     })
 }
 
@@ -280,14 +295,19 @@ pub fn move_entry(
     state: State<'_, AppState>,
     path: String,
     folder: String,
-) -> CommandResult<String> {
+) -> CommandResult<MovedEntry> {
     let label = window.label().to_owned();
     state.with_open(&label, |o| {
         let plan = links::plan_move(&o.vault, &o.index, &path)?;
+        let notes = pending_links::notes_at(&o.vault, &path)?;
         let to = o.vault.move_entry(&path, &folder)?;
         links::apply_move(&o.vault, &mut o.index, &plan, &path, &to)?;
         moved(&state, &label, o, &path, &to)?;
-        Ok(to)
+        let encrypted = o.encrypted_links_moved(&notes, &path, &to)?;
+        Ok(MovedEntry {
+            path: to,
+            waiting: encrypted.waiting,
+        })
     })
 }
 

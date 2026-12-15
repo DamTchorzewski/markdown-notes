@@ -10,6 +10,7 @@ use vault_core::age::secrecy::SecretString;
 use vault_core::age::x25519::Identity;
 use vault_core::crypto::{self, Key};
 use vault_core::index::Backlink;
+use vault_core::pending_links::{self, EncryptedLinks};
 use vault_core::snapshots::{Snapshots, fnv1a};
 use vault_core::unlocked::UnlockedIndex;
 use vault_core::{Index, Settings, Vault, VaultError};
@@ -72,9 +73,24 @@ impl OpenVault {
         if self.is_unlocked() {
             let (vault_key, note_keys) = (self.vault_key.as_ref(), &self.note_keys);
             let keys = |rel: &str| key_for(vault_key, note_keys, rel);
-            self.unlocked = Some(UnlockedIndex::build(&self.vault, &keys, previous)?);
+            let mut unlocked = UnlockedIndex::build(&self.vault, &keys, previous)?;
+            // Renames made while a note was locked reach its links now.
+            pending_links::apply_pending(&self.vault, &mut unlocked, &keys)?;
+            self.unlocked = Some(unlocked);
         }
         Ok(())
+    }
+
+    /// After a rename or move: links inside encrypted notes follow, now or when they are unlocked.
+    pub fn encrypted_links_moved(
+        &mut self,
+        notes: &[String],
+        from: &str,
+        to: &str,
+    ) -> Result<EncryptedLinks, VaultError> {
+        let (vault_key, note_keys) = (self.vault_key.as_ref(), &self.note_keys);
+        let keys = |rel: &str| key_for(vault_key, note_keys, rel);
+        pending_links::after_move(&self.vault, self.unlocked.as_mut(), &keys, notes, from, to)
     }
 
     /// One note changed (written by the app or seen by the watcher): both indexes follow.

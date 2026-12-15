@@ -344,4 +344,63 @@ mod encryption {
             "żółw z CLI"
         );
     }
+
+    #[test]
+    fn links_inside_encrypted_notes_follow_a_rename() {
+        use vault_core::pending_links::{self, PENDING_FILE, after_move, apply_pending, notes_at};
+
+        let (dir, vault) = vault();
+        vault.write_note("Target.md", "the note that moves").unwrap();
+        vault
+            .write_note("Open.md", "see [[Target]] and [[Target#Goals|goals]]")
+            .unwrap();
+        vault
+            .write_note("Closed.md", "also [[Target]], `[[Target]]` in code")
+            .unwrap();
+        let identity = crypto::create_vault_key(&vault, &"vault passphrase".to_owned().into(), FAST).unwrap();
+        crypto::encrypt_note(&vault, "Open.md", &Key::Vault(identity.clone()), None).unwrap();
+        crypto::encrypt_note(&vault, "Closed.md", &pass("own passphrase"), FAST).unwrap();
+
+        // Only the vault key is unlocked: Open.md.age is rewritten now, Closed.md.age waits.
+        let vault_only = |rel: &str| (rel != "Closed.md.age").then(|| Key::Vault(identity.clone()));
+        let mut unlocked = UnlockedIndex::build(&vault, &vault_only, None).unwrap();
+        let notes = notes_at(&vault, "Target.md").unwrap();
+        let to = vault.rename("Target.md", "Renamed").unwrap();
+        let report = after_move(&vault, Some(&mut unlocked), &vault_only, &notes, "Target.md", &to).unwrap();
+        assert_eq!((report.rewritten, report.waiting), (1, 1));
+        assert_eq!(
+            crypto::read_note(&vault, "Open.md.age", &Key::Vault(identity.clone())).unwrap(),
+            "see [[Renamed]] and [[Renamed#Goals|goals]]"
+        );
+        assert!(dir.path().join(PENDING_FILE).exists());
+
+        // Locked everywhere now: a second rename is queued on top of the first.
+        let notes = notes_at(&vault, &to).unwrap();
+        let last = vault.rename(&to, "Final").unwrap();
+        let nothing = |_: &str| None;
+        let report = after_move(&vault, None, &nothing, &notes, &to, &last).unwrap();
+        assert_eq!((report.rewritten, report.waiting), (0, 2));
+
+        // Unlocking applies the queue once and empties it.
+        let all = |rel: &str| {
+            Some(if rel == "Closed.md.age" {
+                pass("own passphrase")
+            } else {
+                Key::Vault(identity.clone())
+            })
+        };
+        let mut unlocked = UnlockedIndex::build(&vault, &all, None).unwrap();
+        assert_eq!(apply_pending(&vault, &mut unlocked, &all).unwrap(), 2);
+        assert_eq!(
+            crypto::read_note(&vault, "Closed.md.age", &pass("own passphrase")).unwrap(),
+            "also [[Final]], `[[Target]]` in code"
+        );
+        assert_eq!(
+            crypto::read_note(&vault, "Open.md.age", &Key::Vault(identity)).unwrap(),
+            "see [[Final]] and [[Final#Goals|goals]]"
+        );
+        assert!(unlocked.index().search(&query("Final")).unwrap().len() >= 2);
+        assert!(!dir.path().join(PENDING_FILE).exists());
+        assert!(pending_links::PendingLinks::load(&vault).unwrap().is_empty());
+    }
 }

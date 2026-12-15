@@ -27,7 +27,11 @@
     "rename": "Zmień nazwę {{name}}",
     "trash": "Przenieś {{name}} do kosza",
     "trashed": "{{name}} trafia do folderu .trash w Twoich notatkach.",
-    "empty": "Nie ma tu jeszcze żadnej notatki."
+    "empty": "Nie ma tu jeszcze żadnej notatki.",
+    "linksWaiting_one": "Linki w {{count}} zablokowanej notatce zaktualizują się po jej odblokowaniu.",
+    "linksWaiting_few": "Linki w {{count}} zablokowanych notatkach zaktualizują się po ich odblokowaniu.",
+    "linksWaiting_many": "Linki w {{count}} zablokowanych notatkach zaktualizują się po ich odblokowaniu.",
+    "linksWaiting_other": "Linki w {{count}} zablokowanych notatkach zaktualizują się po ich odblokowaniu."
   },
   "editor": {
     "label": "Treść notatki {{title}}",

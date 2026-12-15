@@ -10,6 +10,7 @@ import {
   type Backlink,
   type EntryKind,
   type Graph,
+  type MovedEntry,
   type NoteSummary,
   type SearchHit,
   type SearchQuery,
@@ -326,7 +327,7 @@ export function createFakeBackend() {
       entries.set(join(parent, name), null);
       return join(parent, name);
     },
-    rename_entry: ({ path, newName }: { path: string; newName: string }): string => {
+    rename_entry: ({ path, newName }: { path: string; newName: string }): MovedEntry => {
       requireVault();
       validate(newName);
       requireExisting(path);
@@ -336,9 +337,9 @@ export function createFakeBackend() {
       const relink = relinkAfterMove(path, to);
       moveTree(path, to);
       relink();
-      return to;
+      return { path: to, waiting: 0 };
     },
-    move_entry: ({ path, folder }: { path: string; folder: string }): string => {
+    move_entry: ({ path, folder }: { path: string; folder: string }): MovedEntry => {
       requireVault();
       requireExisting(path);
       requireFolder(folder);
@@ -348,7 +349,7 @@ export function createFakeBackend() {
       const relink = relinkAfterMove(path, to);
       moveTree(path, to);
       relink();
-      return to;
+      return { path: to, waiting: 0 };
     },
     trash_entry: ({ path }: { path: string }): string => {
       requireVault();
