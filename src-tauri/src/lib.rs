@@ -104,7 +104,7 @@ pub fn run() {
             extras::semantic_clear,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Markdown Notes");
+        .expect("error while running the app");
 }
 
 /// Forgets the keys of a vault that saw no command for the configured minutes, and of every vault when the computer

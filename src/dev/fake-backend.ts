@@ -253,7 +253,7 @@ export function createFakeBackend() {
   const vaultPrefsOf = () => ({ ...prefs, favourites: [...prefs.favourites] });
 
   return {
-    app_info: (): AppInfo => ({ name: "Markdown Notes", version: "0.1.0", coreVersion: "0.1.0" }),
+    app_info: (): AppInfo => ({ name: "Notewright", version: "0.1.0", coreVersion: "0.1.0" }),
     get_settings: (): Settings => ({ ...settings }),
     choose_vault_folder: () => DEMO_VAULT,
     open_vault: ({ path }: { path: string }): VaultInfo => {

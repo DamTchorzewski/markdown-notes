@@ -6,7 +6,7 @@ test("the welcome screen shows the app and its version", async ({ page }) => {
   const errors = trackErrors(page);
   const network = blockExternalRequests(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Markdown Notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Notewright" })).toBeVisible();
   await expect(page.getByText("Version 0.1.0")).toBeVisible();
   await openDemoVault(page);
   errors.check();

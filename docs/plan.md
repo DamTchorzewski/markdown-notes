@@ -1,4 +1,4 @@
-# Markdown Notes plan
+# Notewright plan
 
 Roadmap from the old Electron prototype (`Notes-app`, four commits from 2025-02) to the public `v1.0.0`, written on
 2026-12-14 before the rebuild. Each architecture choice is an ADR in [adr/](adr) ([decisions.md](decisions.md) is the
@@ -7,10 +7,13 @@ index); what is done is in [status.md](status.md). Standards: `reops/standards/`
 
 ## Product
 
-**Markdown Notes** is a local-first desktop notes app: notes are plain `.md` files in a folder you own, so they open
+**Notewright** is a local-first desktop notes app: notes are plain `.md` files in a folder you own, so they open
 in any editor and in Obsidian; the app adds a fast editor with live preview, `[[wiki links]]` with backlinks, full-text
 search, tags, attachments, export and optional per-note encryption. No account, no cloud of ours, no telemetry.
 
+- Name: **Notewright** (owner, 2026-12-15), inside the app only: `src/lib/product.ts` for the UI and
+  `productName` in `src-tauri/tauri.conf.json` for the installers and window titles. The repository, the crates, the
+  package and the bundle identifier keep `markdown-notes`.
 - Repository: `markdown-notes` (renamed from `Notes-app` on 2026-12-14), MIT, holder DamReboot IT Damian Chabracki,
   private until `v1.0.0`.
 - About: `Local-first Markdown notes for your own folder: live preview, wiki links and backlinks, full-text search, encryption. Tauri + Rust.`

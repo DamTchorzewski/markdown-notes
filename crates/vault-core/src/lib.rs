@@ -1,4 +1,4 @@
-//! The core of Markdown Notes, with no Tauri dependency (docs/adr/0001-tauri-react-rust-core.md).
+//! The core of Notewright, with no Tauri dependency (docs/adr/0001-tauri-react-rust-core.md).
 //!
 //! Everything that touches the vault lives here so it can be tested on any OS without a window.
 

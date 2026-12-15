@@ -1,6 +1,6 @@
 [package]
 name = "vault-core"
-description = "The core of Markdown Notes: vault paths, Markdown parsing, the search index, export and encryption."
+description = "The core of Notewright: vault paths, Markdown parsing, the search index, export and encryption."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 # Architecture
 
-How Markdown Notes is built and why. The decisions behind it are the ADRs in [adr/](adr) (index:
+How Notewright is built and why. The decisions behind it are the ADRs in [adr/](adr) (index:
 [decisions.md](decisions.md)); the order in which it is built is [plan.md](plan.md).
 
 ## Parts

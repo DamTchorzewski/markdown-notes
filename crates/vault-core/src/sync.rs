@@ -514,7 +514,7 @@ fn commit_and_push(repo: &Path, branch: &str) -> Result<()> {
         repo,
         &[
             "-c",
-            "user.name=Markdown Notes",
+            "user.name=Notewright",
             "-c",
             "user.email=sync@markdown-notes.invalid",
             "-c",

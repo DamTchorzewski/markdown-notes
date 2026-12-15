@@ -1,4 +1,4 @@
-<h1 align="center">Markdown Notes</h1>
+<h1 align="center">Notewright</h1>
 
 <p align="center"><b>Local-first notes as plain Markdown files in a folder you own: live preview, wiki links and
 backlinks, full-text search and optional encryption, in a small desktop app for Windows, macOS and Linux.</b></p>
@@ -32,7 +32,7 @@ backlinks, full-text search and optional encryption, in a small desktop app for 
 
 ## About
 
-Markdown Notes keeps every note as a `.md` file in an ordinary folder (a _vault_), readable by any editor and by
+Notewright keeps every note as a `.md` file in an ordinary folder (a _vault_), readable by any editor and by
 Obsidian. The app adds what plain files lack, from an index it can always rebuild from those files: search, backlinks,
 tags and link autocomplete ([ADR 0002](docs/adr/0002-plain-markdown-files-as-source-of-truth.md)).
 
@@ -84,7 +84,7 @@ Requirements: Node 22 (`.nvmrc`), pnpm 11 (`packageManager`), Rust via rustup (`
 
 ## Configuration
 
-Markdown Notes reads no environment variables; everything is in the app's settings
+Notewright reads no environment variables; everything is in the app's settings
 ([docs/architecture.md](docs/architecture.md#data-locations)).
 
 ## Structure

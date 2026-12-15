@@ -1,6 +1,6 @@
 # Deployment
 
-Markdown Notes is a desktop app: nothing is hosted. A release is a set of installers on the GitHub Releases page,
+Notewright is a desktop app: nothing is hosted. A release is a set of installers on the GitHub Releases page,
 built by [release.yml](../.github/workflows/release.yml) when a `v*` tag is pushed
 ([ADR 0007](adr/0007-tauri-action-releases-and-updater.md)). Installed apps find a new version through the signed
 `latest.json` of the newest release.
