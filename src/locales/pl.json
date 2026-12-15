@@ -60,7 +60,8 @@
       "source": "Tekst źródłowy"
     },
     "focus": "Skupienie",
-    "tooLarge": "{{name}} jest za duży (ponad 25 MB)."
+    "tooLarge": "{{name}} jest za duży (ponad 25 MB).",
+    "slashHint": "/ – polecenia"
   },
   "errors": {
     "notFound": "Tego już tu nie ma: {{detail}}",
@@ -262,7 +263,11 @@
     "localSummary_one": "{{title}} i {{count}} połączona notatka",
     "localSummary_few": "{{title}} i {{count}} połączone notatki",
     "localSummary_many": "{{title}} i {{count}} połączonych notatek",
-    "localSummary_other": "{{title}} i {{count}} połączonej notatki"
+    "localSummary_other": "{{title}} i {{count}} połączonej notatki",
+    "linksIn_one": "{{count}} link do niej",
+    "linksIn_few": "{{count}} linki do niej",
+    "linksIn_many": "{{count}} linków do niej",
+    "linksIn_other": "{{count}} linku do niej"
   },
   "history": {
     "open": "Wcześniejsze wersje",

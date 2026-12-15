@@ -158,6 +158,7 @@ export function GraphView({ folders, current, revision, onOpen, onError }: Props
                       role="link"
                       className={node.path === current ? "current" : near.has(node.path) ? "near" : ""}
                       aria-current={node.path === current ? "page" : undefined}
+                      title={t("graph.linksIn", { count: node.linksIn })}
                       onClick={() => {
                         onOpen(node.path);
                       }}
@@ -175,7 +176,6 @@ export function GraphView({ folders, current, revision, onOpen, onError }: Props
                       }}
                     >
                       {node.title}
-                      <span className="muted small">{node.linksIn}</span>
                     </button>
                   </li>
                 ))}

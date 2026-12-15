@@ -36,4 +36,23 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("region", { name: "Map of links" })).toBeVisible();
     await expectNoViolations(page);
   });
+
+  test(`board, sync dialog, ask panel and local graph: no WCAG 2.2 AA violations (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await openDemoVault(page);
+    await entry(page, "Plan").click();
+    await page.getByRole("button", { name: "Board", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Board of Plan" })).toBeVisible();
+    await page.getByRole("tab", { name: "Ask" }).click();
+    await expect(page.getByRole("heading", { name: "Semantic search is off" })).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole("tab", { name: "Graph" }).click();
+    await expect(page.getByRole("list", { name: /^Plan and / })).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole("button", { name: "Sync off" }).click();
+    await expect(page.getByRole("dialog", { name: "Sync through your Git repository" })).toBeVisible();
+    await expectNoViolations(page);
+  });
 }

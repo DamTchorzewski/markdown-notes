@@ -1,23 +1,29 @@
 :root {
-  --bg: #fbfbfd;
-  --fg: #1c1b22;
-  --muted: #5c5b66;
-  --accent: #4f46e5;
+  /* Paper (light) and warm charcoal (dark): design.md. Every text pair meets WCAG 2.2 AA (4.5:1). */
+  --bg: #f8f4ee;
+  --surface: #fffcf7;
+  --raised: #f1ebe3;
+  --fg: #2a2420;
+  --muted: #665c53;
+  --accent: #a13a22;
   --accent-fg: #ffffff;
-  --border: #dcdbe4;
-  --surface: #ffffff;
-  --hover: #efeef6;
-  --selected: #e3e1fb;
+  --accent-soft: #f6dcd3;
+  --sage: #3d6b4a;
+  --sage-soft: #dcebdf;
+  --border: #d9cfc2;
+  --hover: #ebe3d8;
+  --selected: #f6dcd3;
   --danger: #b42318;
-  font-family:
-    "Inter",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  --graph-node: #8a7f74;
+  --graph-near: #3d6b4a;
+  --graph-edge: #cfc4b6;
+  --graph-faded: #e2dbd1;
+  --radius: 0.5rem;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Reading text: serif faces the systems already have; nothing is downloaded. */
+  --serif: "Charter", "Bitstream Charter", "Iowan Old Style", "Sitka Text", "Source Serif 4", Cambria, Georgia, serif;
+  --mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+  font-family: var(--sans);
   color: var(--fg);
   background: var(--bg);
   color-scheme: light dark;
@@ -25,17 +31,29 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #16151c;
-    --fg: #ecebf3;
-    --muted: #a9a8b6;
-    --accent: #8b85ff;
-    --accent-fg: #0f0e14;
-    --border: #2e2d38;
-    --surface: #1e1d26;
-    --hover: #26252f;
-    --selected: #2f2b5a;
-    --danger: #ff8a80;
+    --bg: #1b1917;
+    --surface: #211e1b;
+    --raised: #2a2622;
+    --fg: #ede6dd;
+    --muted: #b3a99d;
+    --accent: #f08a70;
+    --accent-fg: #1b1210;
+    --accent-soft: #3d2b26;
+    --sage: #a6cdb0;
+    --sage-soft: #24332a;
+    --border: #3b352f;
+    --hover: #332e29;
+    --selected: #3d2b26;
+    --danger: #ff9a8d;
+    --graph-node: #9c9186;
+    --graph-near: #a6cdb0;
+    --graph-edge: #4a423b;
+    --graph-faded: #2f2a26;
   }
+}
+
+[hidden] {
+  display: none !important;
 }
 
 * {
@@ -188,12 +206,17 @@ button.icon {
 /* Workspace: the sidebar with the tree and the note on the right. */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(14rem, 18rem) 1fr;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
 }
 
-.workspace:has(.note-panel) {
-  grid-template-columns: minmax(14rem, 18rem) 1fr minmax(12rem, 16rem);
+.workspace:has(> .right-panel) {
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr) minmax(16rem, 22rem);
+}
+
+.workspace > .appbar {
+  grid-column: 1 / -1;
 }
 
 .side-tabs {
@@ -500,14 +523,14 @@ button.tag {
 /* Editor (CodeMirror), the split preview and the rendered Markdown. */
 :root {
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
-  --code-bg: #f1f0f7;
-  --callout: #4f46e5;
+  --code-bg: #f1ebe3;
+  --callout: #a13a22;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --code-bg: #24232d;
-    --callout: #8b85ff;
+    --code-bg: #2a2622;
+    --callout: #f08a70;
   }
 }
 
@@ -545,6 +568,7 @@ button[aria-pressed="true"] {
 
 .workspace.focus {
   grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .workspace.focus .main {
@@ -583,7 +607,7 @@ button[aria-pressed="true"] {
 }
 
 .cm-host .cm-editor.cm-live .cm-content {
-  font-family: inherit;
+  font-family: var(--serif);
 }
 
 .cm-host .cm-cursor {
@@ -1166,4 +1190,490 @@ button.danger {
 .properties dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* The new look (M11, design.md): app bar, right panel, status bar, serif reading text, graph and board. */
+
+body {
+  background: var(--bg);
+}
+
+button {
+  border-radius: var(--radius);
+  transition: background-color 0.12s;
+}
+
+input,
+select,
+textarea {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+textarea {
+  padding: 0.4rem 0.6rem;
+}
+
+a,
+.markdown-body a,
+.markdown-body .wikilink,
+.cm-link-text {
+  color: var(--accent);
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.brand-mark {
+  align-self: center;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 70% 30%, var(--sage) 0 28%, transparent 30%),
+    radial-gradient(circle at 30% 70%, var(--accent) 0 34%, transparent 36%);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.brand-name {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.vault-name {
+  overflow: hidden;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--border);
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.omnibox {
+  display: flex;
+  flex: 0 1 30rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: auto;
+  padding: 0.35rem 0.75rem;
+  border-color: var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  text-align: start;
+}
+
+.omnibox kbd {
+  margin-inline-start: auto;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.pills {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.pill .dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.pill.ok {
+  border-color: color-mix(in srgb, var(--sage) 45%, var(--border));
+  background: var(--sage-soft);
+}
+
+.pill.ok .dot {
+  background: var(--sage);
+}
+
+.pill.warn .dot {
+  background: var(--accent);
+}
+
+.pill.lock {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+}
+
+.sidebar,
+.right-panel {
+  background: var(--surface);
+}
+
+.sidebar .toolbar button,
+.editor-toolbar > button,
+.editor-toolbar select {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.875rem;
+}
+
+.tree .row.selected,
+.side-tabs button.active,
+.panel-tabs button.active {
+  background: var(--selected);
+}
+
+.main {
+  padding: 1.25rem clamp(1rem, 4vw, 3rem) 0;
+}
+
+/* Reading text: a serif face and a comfortable measure (the Source view stays monospaced). */
+.cm-host .cm-editor.cm-live .cm-content,
+.markdown-body,
+.preview {
+  font-family: var(--serif);
+  font-size: 1.075rem;
+  line-height: 1.7;
+}
+
+.cm-host .cm-content {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.cm-host .cm-content code,
+.cm-inline-code,
+.markdown-body code,
+.code-block pre {
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
+.editor h1 {
+  font-family: var(--sans);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: start;
+}
+
+.callout {
+  border-radius: var(--radius);
+}
+
+.status-bar {
+  align-items: center;
+  margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem));
+  padding: 0.4rem clamp(1rem, 4vw, 3rem);
+  background: var(--surface);
+  font-size: 0.8125rem;
+}
+
+.status-bar > span + span::before {
+  content: "·";
+  margin-inline-end: 1rem;
+  color: var(--muted);
+}
+
+/* Right panel */
+
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-start: 1px solid var(--border);
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-tabs button {
+  flex: 1;
+  padding: 0.3rem 0.5rem;
+  border-color: transparent;
+  background: none;
+  font-size: 0.875rem;
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0.75rem;
+}
+
+.right-panel .note-panel {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.empty-state {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 0.5rem 0;
+}
+
+.empty-state h3,
+.empty-state h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.empty-state .steps {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.empty-state code,
+.ask code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--raised);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.ask input[type="search"] {
+  width: 100%;
+}
+
+.ask .result .path {
+  font-size: 0.75rem;
+}
+
+/* Graph (WebGL and the list next to it) */
+
+.graph-stage {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem);
+  gap: 0.75rem;
+  min-height: 0;
+  padding-bottom: 1rem;
+}
+
+.graph-canvas {
+  position: relative;
+  min-height: 20rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+}
+
+.graph-canvas.compact {
+  min-height: 15rem;
+}
+
+.graph-list {
+  overflow: auto;
+}
+
+.graph-list ul,
+.neighbours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graph-list button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  border-color: transparent;
+  background: none;
+  text-align: start;
+}
+
+.graph-list button.current {
+  background: var(--selected);
+}
+
+.graph-list button.near {
+  border-inline-start: 3px solid var(--sage);
+}
+
+.local-graph {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.neighbours button.link {
+  text-align: start;
+}
+
+/* Board */
+
+.board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.board-columns {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(14rem, 20rem);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+.board-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.board-column.drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.board-column header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.board-column h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.board-column .count {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.board-column ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  cursor: grab;
+}
+
+.card label {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  font-family: var(--serif);
+  overflow-wrap: anywhere;
+}
+
+.card input {
+  margin-top: 0.3rem;
+  accent-color: var(--accent);
+}
+
+.card.done label span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.card-moves {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.card-moves button {
+  min-width: 2rem;
+  min-height: 1.75rem;
+  padding: 0 0.4rem;
+}
+
+.card-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.card-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-add-open {
+  align-self: start;
+  text-decoration: none;
+}
+
+.board-example {
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--raised);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.sync input {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
+
+@media (max-width: 60rem) {
+  .workspace:has(> .right-panel) {
+    grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  }
+
+  .workspace > .right-panel {
+    display: none;
+  }
+
+  .vault-name,
+  .omnibox kbd {
+    display: none;
+  }
 }

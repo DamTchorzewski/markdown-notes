@@ -99,7 +99,8 @@ export function GraphCanvas({ graph, current, onOpen, onHover, highlight, compac
         labelWeight: "500",
         labelColor: { color: palette.label },
         defaultEdgeColor: palette.edge,
-        labelRenderedSizeThreshold: compact ? 7 : 5,
+        // Few notes: every label; many: only the larger nodes until zoomed in.
+        labelRenderedSizeThreshold: graph.nodes.length < 150 ? 0 : compact ? 7 : 5,
         zIndex: true,
         nodeReducer: (node, data) => {
           const { hover, current: open, highlight: lit } = focus.current;
