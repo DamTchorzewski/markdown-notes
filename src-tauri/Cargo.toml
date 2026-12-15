@@ -21,7 +21,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
-base64 = "0.22"
+base64 = "0.23"
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 serde.workspace = true
 serde_json.workspace = true
