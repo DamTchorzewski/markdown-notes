@@ -98,7 +98,35 @@ Everything below is in `v1.0.0`; the milestone that delivers it is in brackets.
 - Installers for Windows (.msi, .exe), macOS (.dmg) and Linux (.AppImage, .deb), built by CI on a tag; **Tauri updater**
   with signed updates.
 
-**Not in v1.0**: sync of our own, mobile, plugins, real-time collaboration, a WYSIWYG editor without Markdown.
+**Not in v1.0**: a sync service of our own, mobile, plugins, real-time collaboration, a WYSIWYG editor without
+Markdown.
+
+## After v1.0 (2026 suggestions)
+
+Added on 2026-12-15 from the owner's list of 2026 feature suggestions and the visual concept (warm charcoal, coral and
+sage, serif reading text, a right panel with graph, semantic search and backlinks, a status bar). The suggested brand
+name is not adopted (already in use); the product name lives in one place ([design.md](design.md#product-name)).
+
+- **Graph 2.0** [M8]: the map of links drawn with WebGL (sigma.js + graphology, ForceAtlas2 layout), so thousands of
+  notes stay smooth; filters by folder and tag, the hovered or open note and its neighbours highlighted, a click opens
+  the note; an accessible list of the same notes next to the canvas; a small local graph in the right panel. Falls back
+  to the SVG map when WebGL is missing.
+- **Board view** [M8]: a note's task lists as a Kanban board. Each heading with tasks is a column, each `- [ ]` /
+  `- [x]` item a card; moving a card (drag, or the move buttons for keyboard and touch) and ticking it write back to
+  the Markdown, so the file stays the truth.
+- **Sync through your own Git repository** [M9] ([ADR 0009](adr/0009-encrypted-git-sync.md)): the vault is mirrored
+  into a Git repository the user owns (GitHub, GitLab, Gitea, a bare repo on a NAS); every file and the list of paths
+  are encrypted with `age` before they leave the machine, so the host sees only random names and ciphertext. The
+  system `git` does the transport, with the user's own SSH keys or credential helper; no token is stored by the app.
+  Three-way merge per file against the last synced state; when both sides changed a file, both versions are kept.
+  Later: S3 and WebDAV targets with the same encrypted format.
+- **Local semantic search** [M10] ([ADR 0010](adr/0010-local-semantic-search.md)): off by default; when turned on,
+  notes are embedded by a local Ollama (`nomic-embed-text` by default) on `127.0.0.1` only and the vectors kept in a
+  SQLite file in the app cache, never in the vault; nothing leaves the machine. Encrypted notes are never embedded. A
+  clear empty state explains how to install Ollama when it is not running.
+- **New look** [M11] ([design.md](design.md)): warm charcoal and paper themes, coral for links and the primary action,
+  sage for success and sync, serif reading text, a right panel with tabs (backlinks, graph, semantic search), a status
+  bar (words, reading time, mode, sync, lock); WCAG 2.2 AA contrast in both themes, checked by axe in CI.
 
 ## Architecture
 
@@ -133,6 +161,10 @@ Each milestone is one working branch; several may share one pull request into `d
 | M5  | media, export and vaults | paste / drop to `assets/` with relative links, export .md / .html / .pdf, .zip backup and import, Obsidian vaults, vault switcher and a second window                                                                              |
 | M6  | encryption               | `age` per note and for the whole vault, in-memory index of an encrypted vault, auto-lock on idle, interop test with the `age` CLI                                                                                                  |
 | M7  | release `v1.0.0`         | Quick Capture hotkey and window, `release.yml` with `tauri-action` for all installers on a `v*` tag, signed updater, README hero GIF and screenshots, e2e of the main flows, the launch checklist                                  |
+| M8  | graph 2.0 and board      | WebGL graph with folder and tag filters, neighbour highlight, accessible list and SVG fallback; local graph in the right panel; Board view of a note's tasks that writes back to the Markdown, with keyboard moves                 |
+| M9  | encrypted Git sync       | sync to the user's own Git remote through the system `git`; `age`-encrypted files and manifest; three-way merge with conflict copies; tests against a local bare repository; S3 / WebDAV listed for later                          |
+| M10 | local semantic search    | off by default; Ollama embeddings on 127.0.0.1 only; vectors in the app cache; no encrypted note embedded; empty state when Ollama is absent; incremental re-index                                                                 |
+| M11 | new look                 | warm charcoal / paper themes, coral and sage, serif reading text, right panel tabs, status bar, design doc, WCAG 2.2 AA in both themes                                                                                             |
 
 ## Standards gaps
 
