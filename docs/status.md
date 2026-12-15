@@ -12,6 +12,10 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 | M5  | media, export and vaults | done                                              |
 | M6  | encryption               | done                                              |
 | M7  | release `v1.0.0`         | workflow ready; waits for the owner's updater key |
+| M8  | graph 2.0 and board      | done                                              |
+| M9  | encrypted Git sync       | done (S3 / WebDAV later)                          |
+| M10 | local semantic search    | done (needs Ollama on the user's computer)        |
+| M11 | new look                 | done                                              |
 
 ## Works
 
@@ -48,13 +52,22 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   the time to `Inbox.md` of the open (or last) vault.
 - **Updates**: `release.yml` builds the Windows, macOS and Linux installers with update signatures and checksums on a
   `v*` tag; the app checks `latest.json` at start (can be turned off) and installs on request.
+- **Map and board** (M8): the map of links drawn with WebGL, filters by folder and tag, the hovered note and its
+  neighbours highlighted, a list of the same notes for keyboards and screen readers; a note's task lists as a board
+  whose moves and ticks are written back to the Markdown.
+- **Sync** (M9, [ADR 0009](adr/0009-encrypted-git-sync.md)): through a Git repository the user owns; every file and
+  the list of paths encrypted with `age` before they leave; three-way merge, both versions kept on a conflict.
+- **Ask your notes** (M10, [ADR 0010](adr/0010-local-semantic-search.md)): off by default; a local Ollama on
+  `127.0.0.1` only; vectors in the app cache, never in the vault; encrypted notes never sent to it.
+- **Look** (M11, [design.md](design.md)): the name Notewright, warm charcoal and paper themes, coral and sage, serif
+  reading text, vault card, breadcrumbs, tag chips, stacked right panel, a new app icon.
 - Changes made outside the app reach the tree and the index within about 300 ms; the open note reloads when it has
   no unsaved edits.
 
 ## Left for 1.0
 
 - Links inside encrypted notes are not rewritten when the note they point to is renamed.
-- README hero GIF and screenshots; a manual smoke test of the installers on Windows, macOS and Linux.
+- README hero GIF (screenshots are in); a manual smoke test of the installers on Windows, macOS and Linux.
 
 ## Waits for the owner
 
@@ -62,5 +75,6 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   ([deployment.md](deployment.md#the-updater-key-once-by-the-owner)). Without it no release can be built.
 - Optional OS code signing (Windows certificate, Apple Developer ID), [repository.md](repository.md).
 - GitHub settings and labels from [repository.md](repository.md).
+- For the optional features, on each user's computer: Ollama for "Ask your notes", an own Git repository for sync.
 - The go-ahead for the release pull request (`develop` → `main`) and the `v1.0.0` tag; then switching the repository
   to public.

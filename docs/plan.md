@@ -128,8 +128,9 @@ name is not adopted (already in use); the product name lives in one place ([desi
   SQLite file in the app cache, never in the vault; nothing leaves the machine. Encrypted notes are never embedded. A
   clear empty state explains how to install Ollama when it is not running.
 - **New look** [M11] ([design.md](design.md)): warm charcoal and paper themes, coral for links and the primary action,
-  sage for success and sync, serif reading text, a right panel with tabs (backlinks, graph, semantic search), a status
-  bar (words, reading time, mode, sync, lock); WCAG 2.2 AA contrast in both themes, checked by axe in CI.
+  sage for success and sync, serif reading text, a vault card with folders, tags and a protection card on the left,
+  breadcrumbs and tag chips above the note, a stacked right panel (semantic search, local graph, backlinks), a status
+  bar (words, reading time, mode); WCAG 2.2 AA contrast in both themes, checked by axe in CI.
 
 ## Architecture
 
@@ -167,7 +168,7 @@ Each milestone is one working branch; several may share one pull request into `d
 | M8  | graph 2.0 and board      | WebGL graph with folder and tag filters, neighbour highlight, accessible list and SVG fallback; local graph in the right panel; Board view of a note's tasks that writes back to the Markdown, with keyboard moves                 |
 | M9  | encrypted Git sync       | sync to the user's own Git remote through the system `git`; `age`-encrypted files and manifest; three-way merge with conflict copies; tests against a local bare repository; S3 / WebDAV listed for later                          |
 | M10 | local semantic search    | off by default; Ollama embeddings on 127.0.0.1 only; vectors in the app cache; no encrypted note embedded; empty state when Ollama is absent; incremental re-index                                                                 |
-| M11 | new look                 | warm charcoal / paper themes, coral and sage, serif reading text, right panel tabs, status bar, design doc, WCAG 2.2 AA in both themes                                                                                             |
+| M11 | new look                 | warm charcoal / paper themes, coral and sage, serif reading text, stacked right panel, status bar, design doc, WCAG 2.2 AA in both themes                                                                                          |
 
 ## Standards gaps
 
