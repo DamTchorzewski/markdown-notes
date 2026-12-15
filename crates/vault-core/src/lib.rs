@@ -15,6 +15,7 @@ pub mod settings;
 pub mod snapshots;
 pub mod templates;
 pub mod trash;
+pub mod unlocked;
 mod vault;
 
 pub use error::{Result, VaultError};

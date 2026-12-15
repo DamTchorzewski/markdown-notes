@@ -50,8 +50,12 @@ pub fn is_note_name(name: &str) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case(NOTE_EXTENSION))
 }
 
-/// The title of a note: its file name without `.md`.
+/// The title of a note: its file name without `.md` (or `.md.age` for an encrypted note).
 pub fn note_title(file_name: &str) -> &str {
+    let file_name = match file_name.strip_suffix(crate::crypto::AGE_EXTENSION) {
+        Some(plain) if is_note_name(plain) => plain,
+        _ => file_name,
+    };
     if is_note_name(file_name) {
         &file_name[..file_name.len() - NOTE_EXTENSION.len() - 1]
     } else {
@@ -100,5 +104,7 @@ mod tests {
         assert_eq!(note_file_name("Ideas.MD"), "Ideas.MD");
         assert_eq!(note_title("Ideas.md"), "Ideas");
         assert_eq!(note_title("photo.png"), "photo.png");
+        assert_eq!(note_title("Secret.md.age"), "Secret");
+        assert_eq!(note_title("archive.age"), "archive.age");
     }
 }

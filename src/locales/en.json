@@ -85,6 +85,7 @@
     "inbox": "Inbox note for quick notes",
     "autoLock": "Lock after this many minutes without use",
     "autoLockHint": "Only for notes locked with a password. 0 means never.",
+    "lockOnSleep": "Also lock when the computer sleeps or the screen locks",
     "shortcut": "Shortcut for a quick note",
     "shortcutHint": "Works even when the app is in the background, for example CommandOrControl+Shift+N",
     "checkUpdates": "Check for new versions at start"

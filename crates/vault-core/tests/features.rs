@@ -152,8 +152,14 @@ fn a_note_exports_with_its_images_next_to_it() {
 }
 
 mod encryption {
+    use std::fs;
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    use vault_core::age::secrecy::ExposeSecret;
     use vault_core::crypto::{self, Key};
-    use vault_core::{EntryKind, VaultError};
+    use vault_core::unlocked::UnlockedIndex;
+    use vault_core::{EntryKind, Index, SearchQuery, VaultError};
 
     use super::vault;
 
@@ -212,5 +218,130 @@ mod encryption {
             crypto::unlock_vault_key(&vault, &"not the one".to_owned().into()),
             Err(VaultError::WrongPassphrase)
         ));
+    }
+
+    #[test]
+    fn an_unlocked_vault_is_searched_in_memory_only() {
+        let (dir, vault) = vault();
+        vault.write_note("Plain.md", "links to [[Secret]]").unwrap();
+        vault
+            .write_note("Secret.md", "the zebra code\nsee [[Plain]] #private")
+            .unwrap();
+        vault.write_note("Own.md", "mentions Plain without a link").unwrap();
+        let identity = crypto::create_vault_key(&vault, &"vault passphrase".to_owned().into(), FAST).unwrap();
+        crypto::encrypt_note(&vault, "Secret.md", &Key::Vault(identity.clone()), None).unwrap();
+        crypto::encrypt_note(&vault, "Own.md", &pass("own passphrase"), FAST).unwrap();
+
+        // The index file on disk: plain notes only, locked or not.
+        let disk_path = dir.path().join("cache/index.sqlite");
+        let mut disk = Index::open(&disk_path).unwrap();
+        disk.sync(&vault).unwrap();
+        assert_eq!(disk.search(&query("zebra")).unwrap().len(), 0);
+
+        let vault_key = |rel: &str| (rel != "Own.md.age").then(|| Key::Vault(identity.clone()));
+        let mut unlocked = UnlockedIndex::build(&vault, &vault_key, None).unwrap();
+        let hits = unlocked.index().search(&query("zebra")).unwrap();
+        assert_eq!(
+            hits.iter().map(|h| h.path.as_str()).collect::<Vec<_>>(),
+            ["Secret.md.age"]
+        );
+        assert_eq!(hits[0].title, "Secret");
+        assert_eq!(
+            unlocked.index().resolve("Secret").unwrap().as_deref(),
+            Some("Secret.md.age")
+        );
+        let back = unlocked.backlinks(&vault, "Plain.md").unwrap();
+        assert_eq!(back.len(), 1);
+        assert_eq!(
+            (back[0].path.as_str(), back[0].context.as_str()),
+            ("Secret.md.age", "see [[Plain]] #private")
+        );
+        assert_eq!(unlocked.backlinks(&vault, "Secret.md.age").unwrap()[0].path, "Plain.md");
+        assert!(unlocked.index().tags().unwrap().iter().any(|t| t.tag == "private"));
+        assert!(
+            unlocked.index().search(&query("mentions")).unwrap().is_empty(),
+            "a note with its own passphrase stays out until it is unlocked"
+        );
+
+        // Our own save, then the note with its own passphrase unlocked.
+        crypto::write_note(
+            &vault,
+            "Secret.md.age",
+            &Key::Vault(identity.clone()),
+            "now a yak",
+            None,
+        )
+        .unwrap();
+        unlocked.written(&vault, "Secret.md.age", "now a yak").unwrap();
+        assert_eq!(unlocked.index().search(&query("zebra")).unwrap().len(), 0);
+        assert_eq!(unlocked.index().search(&query("yak")).unwrap().len(), 1);
+        let both = |rel: &str| {
+            Some(if rel == "Own.md.age" {
+                pass("own passphrase")
+            } else {
+                Key::Vault(identity.clone())
+            })
+        };
+        let mut unlocked = UnlockedIndex::build(&vault, &both, Some(unlocked)).unwrap();
+        assert_eq!(
+            unlocked.unlinked_mentions(&vault, "Plain.md").unwrap()[0].path,
+            "Own.md.age"
+        );
+
+        unlocked.forget("Secret.md.age").unwrap();
+        assert_eq!(unlocked.index().search(&query("yak")).unwrap().len(), 0);
+        assert!(!fs::read(&disk_path).unwrap().windows(3).any(|w| w == b"yak"));
+    }
+
+    fn query(text: &str) -> SearchQuery {
+        SearchQuery {
+            text: text.to_owned(),
+            ..SearchQuery::default()
+        }
+    }
+
+    /// The files are plain `age`: the reference CLI opens ours and we open its. CI installs `age` and sets
+    /// `AGE_CLI_REQUIRED`; elsewhere the test is skipped when the CLI is missing. (A passphrase file needs a terminal
+    /// for the CLI, so the CLI side covers the vault key, X25519.)
+    #[test]
+    fn the_age_cli_reads_our_notes_and_we_read_its() {
+        if Command::new("age").arg("--version").output().is_err() {
+            assert!(
+                std::env::var_os("AGE_CLI_REQUIRED").is_none(),
+                "the age CLI is required here"
+            );
+            eprintln!("skipped: the age CLI is not installed");
+            return;
+        }
+        let (dir, vault) = vault();
+        let identity = crypto::create_vault_key(&vault, &"vault passphrase".to_owned().into(), FAST).unwrap();
+        let key_file = dir.path().join("key.txt");
+        fs::write(&key_file, identity.to_string().expose_secret()).unwrap();
+        let ours = crypto::encrypt_note(&vault, "Projects/Deep/Plan.md", &Key::Vault(identity.clone()), None).unwrap();
+        let out = Command::new("age")
+            .arg("-d")
+            .arg("-i")
+            .arg(&key_file)
+            .arg(dir.path().join(&ours))
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(out.stdout, b"plan");
+
+        let theirs = dir.path().join("From CLI.md.age");
+        let mut child = Command::new("age")
+            .arg("-r")
+            .arg(identity.to_public().to_string())
+            .arg("-o")
+            .arg(&theirs)
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all("żółw z CLI".as_bytes()).unwrap();
+        assert!(child.wait().unwrap().success());
+        assert_eq!(
+            crypto::read_note(&vault, "From CLI.md.age", &Key::Vault(identity)).unwrap(),
+            "żółw z CLI"
+        );
     }
 }

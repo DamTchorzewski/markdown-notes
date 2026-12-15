@@ -2,16 +2,16 @@
 
 What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-15.
 
-| #   | Milestone                | State                                              |
-| --- | ------------------------ | -------------------------------------------------- |
-| M0  | bootstrap                | done                                               |
-| M1  | vault and notes          | done                                               |
-| M2  | index, search, links     | done                                               |
-| M3  | editor and navigation    | done                                               |
-| M4  | knowledge base           | done                                               |
-| M5  | media, export and vaults | done                                               |
-| M6  | encryption               | done, except the in-memory index of a locked vault |
-| M7  | release `v1.0.0`         | workflow ready; waits for the owner's updater key  |
+| #   | Milestone                | State                                             |
+| --- | ------------------------ | ------------------------------------------------- |
+| M0  | bootstrap                | done                                              |
+| M1  | vault and notes          | done                                              |
+| M2  | index, search, links     | done                                              |
+| M3  | editor and navigation    | done                                              |
+| M4  | knowledge base           | done                                              |
+| M5  | media, export and vaults | done                                              |
+| M6  | encryption               | done                                              |
+| M7  | release `v1.0.0`         | workflow ready; waits for the owner's updater key |
 
 ## Works
 
@@ -40,8 +40,10 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
   rewritten), as a self-contained `.html` or as PDF (print dialog); `.zip` backup of the vault and import
   of a `.zip` (never overwrites).
 - **Encryption** ([ADR 0008](adr/0008-vault-key-and-auto-lock.md)): lock one note with its own password or all notes
-  with one vault password (`age`, files readable with `age -d`); keys only in memory; "Lock now" and auto-lock after
-  10 minutes without use (settings, 0 = never).
+  with one vault password (`age`, files readable with `age -d`); keys only in memory; "Lock now", auto-lock after
+  10 minutes without use (settings, 0 = never) and when the computer sleeps or the screen locks. While unlocked,
+  search, backlinks, tags and the map cover encrypted notes through an index kept in memory only. CI checks the files
+  against the `age` CLI.
 - **Quick Capture**: Ctrl+Shift+N (changeable) opens a small window from anywhere; Ctrl+Enter appends the text with
   the time to `Inbox.md` of the open (or last) vault.
 - **Updates**: `release.yml` builds the Windows, macOS and Linux installers with update signatures and checksums on a
@@ -51,11 +53,7 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 
 ## Left for 1.0
 
-- Locked vault: full-text search and backlinks while unlocked (an index kept in memory); today encrypted notes are
-  left out of the index.
-- Auto-lock on sleep or screen lock (today: after the idle time only).
-- Interoperability test against a file made by the `age` CLI (today: our files are checked with the library's own
-  decryptor).
+- Links inside encrypted notes are not rewritten when the note they point to is renamed.
 - README hero GIF and screenshots; a manual smoke test of the installers on Windows, macOS and Linux.
 
 ## Waits for the owner

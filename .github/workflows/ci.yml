@@ -60,7 +60,7 @@ jobs:
           cache: pnpm
 
       - name: Install the Tauri system libraries
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev age
 
       # rustup is on the runner; it installs the toolchain of rust-toolchain.toml on the first cargo call.
       - name: Rust toolchain
@@ -82,6 +82,9 @@ jobs:
 
       - name: Tests
         run: pnpm test
+        env:
+          # The interoperability test with the age CLI must run here, not be skipped.
+          AGE_CLI_REQUIRED: "1"
 
       # Production dependencies only: dev tooling never reaches the app.
       - name: Audit

@@ -59,15 +59,15 @@ fn apply(app: &AppHandle, label: &str, root: &Path, batch: &BTreeSet<PathBuf>) {
             if rel.is_empty() || rel.split('/').any(|part| part.starts_with('.')) {
                 continue;
             }
-            if vault_core::names::is_note_name(&rel) {
-                let _ = open.index.refresh(&open.vault, &rel);
+            if vault_core::names::is_note_name(&rel) || vault_core::crypto::is_encrypted_note(&rel) {
+                let _ = open.refresh(&rel);
             } else {
                 full_sync = true;
             }
             changed.push(rel);
         }
         if full_sync {
-            let _ = open.index.sync(&open.vault);
+            let _ = open.sync();
         }
     });
     if !changed.is_empty() {

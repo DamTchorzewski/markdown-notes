@@ -74,6 +74,16 @@ export function SettingsDialog({ onClose, onSaved, onError }: Props) {
               />
               <span className="muted small">{t("settings.autoLockHint")}</span>
             </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={app.lockOnSleep}
+                onChange={(e) => {
+                  setApp({ ...app, lockOnSleep: e.target.checked });
+                }}
+              />
+              {t("settings.lockOnSleep")}
+            </label>
             <label>
               {t("settings.shortcut")}
               <input
