@@ -14,7 +14,7 @@ backlinks, full-text search and optional encryption, in a small desktop app for 
 > **Status:** feature-complete for most of `v1.0.0`, private until the release. What works and what is left is in
 > [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img src="docs/images/screenshot-light.png" alt="Notewright: folders and tags on the left, a note with breadcrumbs and tags in the middle, ask, map and backlinks on the right" width="900"></picture></p>
+<p align="center"><img src="docs/images/hero.gif" alt="Notewright: writing a wiki link, moving a task on the board, the map of links and the command palette" width="900"></p>
 
 ## Features
 
@@ -38,6 +38,8 @@ backlinks, full-text search and optional encryption, in a small desktop app for 
 - **Polish and English**, light and dark, keyboard first, tested for WCAG 2.2 AA.
 
 ## About
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img src="docs/images/screenshot-light.png" alt="Notewright: folders and tags on the left, a note with breadcrumbs and tags in the middle, ask, map and backlinks on the right" width="900"></picture></p>
 
 Notewright keeps every note as a `.md` file in an ordinary folder (a _vault_), readable by any editor and by
 Obsidian. The app adds what plain files lack, from an index it can always rebuild from those files: search, backlinks,
