@@ -1,6 +1,5 @@
 {
   "app": {
-    "name": "Markdown Notes",
     "tagline": "Twoje notatki jako zwykłe pliki Markdown, w folderze, który należy do Ciebie."
   },
   "welcome": {
@@ -77,7 +76,9 @@
     "index": "Indeks wyszukiwania zawiódł; użyj „Odbuduj indeks”. Szczegóły: {{detail}}",
     "crypto": "Nie udało się odczytać chronionej notatki: {{detail}}",
     "wrongPassphrase": "To hasło jest nieprawidłowe.",
-    "locked": "To jest zablokowane. Najpierw wpisz hasło."
+    "locked": "To jest zablokowane. Najpierw wpisz hasło.",
+    "sync": "Synchronizacja nie powiodła się: {{detail}}",
+    "semantic": "Wyszukiwanie semantyczne nie powiodło się: {{detail}}"
   },
   "settings": {
     "language": "Język",
@@ -96,7 +97,12 @@
     "lockOnSleep": "Blokuj też, gdy komputer usypia lub ekran zostaje zablokowany",
     "shortcut": "Skrót do szybkiej notatki",
     "shortcutHint": "Działa nawet, gdy aplikacja jest w tle, na przykład CommandOrControl+Shift+N",
-    "checkUpdates": "Sprawdzaj nowe wersje przy starcie"
+    "checkUpdates": "Sprawdzaj nowe wersje przy starcie",
+    "semantic": "Wyszukiwanie semantyczne (lokalna AI)",
+    "semanticEnabled": "Znajduj notatki po znaczeniu przez Ollamę na tym komputerze",
+    "semanticHint": "Domyślnie wyłączone. Notatki czyta tylko Ollama pod 127.0.0.1; wektory zostają w pamięci podręcznej tego komputera, nigdy w folderze notatek. Zaszyfrowane notatki nigdy nie są czytane.",
+    "semanticModel": "Model osadzeń",
+    "ollamaPort": "Port Ollamy"
   },
   "side": {
     "label": "Panel boczny",
@@ -142,7 +148,14 @@
     "mentions_many": "{{count}} wzmianek bez linku",
     "mentions_other": "{{count}} wzmianki bez linku",
     "noMentions": "Brak innych wzmianek.",
-    "properties": "Właściwości"
+    "properties": "Właściwości",
+    "tabs": "Panele",
+    "tab": {
+      "note": "Notatka",
+      "graph": "Graf",
+      "ask": "Zapytaj"
+    },
+    "noNote": "Otwórz notatkę, aby zobaczyć jej linki."
   },
   "palette": {
     "label": "Przejdź do notatki lub wykonaj polecenie",
@@ -243,7 +256,13 @@
     "summary_other": "{{count}} notatki i ich linki",
     "tag": "Tag",
     "anyTag": "Dowolny tag",
-    "local": "Tylko otwarta notatka i jej powiązania"
+    "local": "Tylko otwarta notatka i jej powiązania",
+    "list": "Notatki na mapie",
+    "noNeighbours": "Ta notatka nie ma jeszcze linków.",
+    "localSummary_one": "{{title}} i {{count}} połączona notatka",
+    "localSummary_few": "{{title}} i {{count}} połączone notatki",
+    "localSummary_many": "{{title}} i {{count}} połączonych notatek",
+    "localSummary_other": "{{title}} i {{count}} połączonej notatki"
   },
   "history": {
     "open": "Wcześniejsze wersje",
@@ -281,5 +300,80 @@
     "none": "Masz najnowszą wersję.",
     "available": "Wersja {{version}} jest gotowa.",
     "install": "Zainstaluj i uruchom ponownie"
+  },
+  "appbar": {
+    "search": "Szukaj lub wykonaj polecenie",
+    "encrypted": "Sejf zaszyfrowany"
+  },
+  "sync": {
+    "title": "Synchronizacja przez Twoje repozytorium Git",
+    "intro": "Notatki są kopiowane do Twojego repozytorium Git (GitHub, GitLab, Gitea, serwer lub NAS). Każdy plik i każda nazwa pliku są najpierw szyfrowane na tym komputerze, więc serwer widzi tylko losowe nazwy i szyfrogram.",
+    "noGit": "Git nie jest zainstalowany. Zainstaluj go z git-scm.com i otwórz to okno ponownie.",
+    "remote": "Adres repozytorium",
+    "remoteHint": "SSH (git@host:ty/notatki.git) lub https. Nigdy nie wpisuj hasła ani tokenu w adres: Git użyje Twojego klucza SSH lub swojego menedżera poświadczeń. Najlepiej puste prywatne repozytorium.",
+    "branch": "Gałąź",
+    "turnOff": "Wyłącz synchronizację",
+    "saveRemote": "Zapisz adres",
+    "passphrase": "Hasło synchronizacji",
+    "passphraseHint": "Co najmniej 8 znaków. Używaj tego samego na każdym komputerze. Nie da się go odzyskać: bez niego kopii w repozytorium nie można odczytać.",
+    "unlockAndSync": "Odblokuj i synchronizuj",
+    "lastSync": "Ostatnia synchronizacja o {{time}}",
+    "never": "W tej sesji jeszcze nie synchronizowano",
+    "running": "Synchronizuję…",
+    "now": "Synchronizuj teraz",
+    "report": "Zsynchronizowano: {{pulled}} pobrano, {{pushed}} wysłano.",
+    "conflicts_one": "{{count}} notatka zmieniła się po obu stronach: zachowano obie wersje (szukaj „conflict” w nazwie).",
+    "conflicts_few": "{{count}} notatki zmieniły się po obu stronach: zachowano obie wersje (szukaj „conflict” w nazwie).",
+    "conflicts_many": "{{count}} notatek zmieniło się po obu stronach: zachowano obie wersje (szukaj „conflict” w nazwie).",
+    "conflicts_other": "{{count}} notatki zmieniły się po obu stronach: zachowano obie wersje (szukaj „conflict” w nazwie).",
+    "skipped_one": "{{count}} plik ma ponad 50 MB i został pominięty.",
+    "skipped_few": "{{count}} pliki mają ponad 50 MB i zostały pominięte.",
+    "skipped_many": "{{count}} plików ma ponad 50 MB i zostały pominięte.",
+    "skipped_other": "{{count}} pliku ma ponad 50 MB i zostały pominięte.",
+    "later": "Po odblokowaniu synchronizacja działa też co 5 minut. S3 i WebDAV są w planach.",
+    "pillOff": "Synchronizacja wyłączona",
+    "pillLocked": "Synchronizacja zablokowana",
+    "pillSynced": "Zsynchronizowano {{time}}",
+    "pillReady": "Synchronizacja gotowa"
+  },
+  "ask": {
+    "title": "Zapytaj notatki (lokalna AI)",
+    "encryptedTitle": "Niedostępne w zaszyfrowanym sejfie",
+    "encryptedHint": "Wyszukiwanie semantyczne zapisywałoby na dysku ślady treści, więc zaszyfrowany sejf nigdy go nie używa.",
+    "offTitle": "Wyszukiwanie semantyczne jest wyłączone",
+    "offHint": "Znajduj notatki po znaczeniu, nie tylko po słowach. Działa wyłącznie na tym komputerze przez Ollamę; nic nie jest nigdzie wysyłane.",
+    "openSettings": "Włącz w Ustawieniach",
+    "noOllamaTitle": "Ollama nie działa",
+    "noOllamaHint": "Wyszukiwanie semantyczne korzysta z Ollamy na tym komputerze. Zainstaluj ją, uruchom i pobierz model:",
+    "stepInstall": "Zainstaluj Ollamę z ollama.com i uruchom ją.",
+    "checkAgain": "Sprawdź ponownie",
+    "noModelTitle": "Brak modelu {{model}}",
+    "label": "Zapytaj notatki",
+    "placeholder": "Jakie miałem pomysły na…",
+    "updating": "Czytam notatki: {{done}} z {{total}}…",
+    "indexed": "Gotowe: {{notes}} z {{total}} notatek.",
+    "update": "Aktualizuj",
+    "none": "Nic bliskiego znaczeniem."
+  },
+  "board": {
+    "mode": "Tablica",
+    "open": "Pokaż zadania jako tablicę",
+    "close": "Wróć do edytora",
+    "label": "Tablica notatki {{title}}",
+    "noHeading": "Bez nagłówka",
+    "emptyTitle": "Ta notatka nie ma zadań",
+    "emptyHint": "Każdy nagłówek z listą zadań staje się kolumną. Na przykład:",
+    "moved": "Przeniesiono „{{card}}” do {{column}}.",
+    "done": "Zrobione: {{card}}.",
+    "reopened": "Znów otwarte: {{card}}.",
+    "subLines_one": "+{{count}} wiersz pod spodem",
+    "subLines_few": "+{{count}} wiersze pod spodem",
+    "subLines_many": "+{{count}} wierszy pod spodem",
+    "subLines_other": "+{{count}} wiersza pod spodem",
+    "moveTo": "Przenieś „{{card}}” do {{column}}",
+    "newCard": "Nowe zadanie w {{column}}",
+    "add": "Dodaj",
+    "addCard": "Dodaj zadanie",
+    "added": "Dodano zadanie do {{column}}."
   }
 }

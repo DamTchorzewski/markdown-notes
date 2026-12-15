@@ -29,6 +29,8 @@ import {
   printWindow,
   readNote,
   rebuildIndex,
+  syncNow,
+  syncStatus,
   renameEntry,
   resolveLink,
   toggleFavourite,
@@ -39,27 +41,34 @@ import {
   vaultPrefs,
   vaultTree,
   writeNote,
+  type SyncStatus,
   type TreeNode,
   type UpdateInfo,
   type VaultInfo,
   type VaultPrefs,
 } from "../lib/ipc";
+import { savedTab, type RightTab } from "../lib/panels";
 import { isEncryptedNote, isWithin, nameOf, noteTitle, parentOf, rebase } from "../lib/paths";
+import { PRODUCT_NAME } from "../lib/product";
+import { BoardView } from "./BoardView";
 import { CommandPalette, type PaletteCommand } from "./CommandPalette";
 import { FileTree } from "./FileTree";
 import { GraphView } from "./GraphView";
 import { HistoryDialog } from "./HistoryDialog";
 import { NewNoteDialog } from "./NewNoteDialog";
 import { NoteEditor, type EditorMode } from "./NoteEditor";
-import { NotePanel } from "./NotePanel";
 import { PassphraseDialog } from "./PassphraseDialog";
+import { RightPanel } from "./RightPanel";
 import { SearchPanel } from "./SearchPanel";
 import { SettingsDialog } from "./SettingsDialog";
+import { SyncDialog } from "./SyncDialog";
 import { TagPane } from "./TagPane";
 import { TrashPane } from "./TrashPane";
 
 type SideView = "files" | "search" | "tags" | "trash";
-type Dialog = "settings" | "newNote" | "history" | "encryptNote" | "encryptVault" | null;
+type Dialog = "settings" | "newNote" | "history" | "encryptNote" | "encryptVault" | "sync" | null;
+/** How often an unlocked sync runs on its own. */
+const AUTO_SYNC_MS = 5 * 60_000;
 
 const MODES: EditorMode[] = ["live", "split", "source"];
 const MODE_KEY = "markdown-notes.editor-mode";
@@ -105,6 +114,11 @@ export function Workspace({ vault, onClose }: Props) {
   const [epoch, setEpoch] = useState(0);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  /** The open note shown as a Kanban board of its tasks instead of the editor. */
+  const [board, setBoard] = useState(false);
+  const [rightTab, setRightTab] = useState<RightTab>(savedTab);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const setMode = useCallback((next: EditorMode) => {
     localStorage.setItem(MODE_KEY, next);
     setModeState(next);
@@ -123,6 +137,9 @@ export function Workspace({ vault, onClose }: Props) {
 
   useEffect(() => {
     vaultPrefs().then(setPrefs, showError);
+    syncStatus().then(setSync, () => {
+      setSync(null);
+    });
     lockState().then((state) => {
       setHasKey(state.hasVaultKey);
       setVaultLocked(state.hasVaultKey && !state.unlocked);
@@ -166,6 +183,40 @@ export function Workspace({ vault, onClose }: Props) {
   }, [refresh]);
 
   const folders = useMemo(() => (tree ? folderPaths(tree) : []), [tree]);
+
+  const runSync = useCallback(
+    async (quiet: boolean) => {
+      setSyncing(true);
+      try {
+        const report = await syncNow();
+        setSync(await syncStatus());
+        if (report.pulled > 0 || report.conflicts.length > 0) {
+          await refresh();
+          setOutside((n) => n + 1);
+        }
+        if (report.conflicts.length > 0) {
+          setMessage({ text: t("sync.conflicts", { count: report.conflicts.length }), error: false });
+        } else if (!quiet) {
+          setMessage({ text: t("sync.report", { pulled: report.pulled, pushed: report.pushed }), error: false });
+        }
+      } catch (error) {
+        showError(error);
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [refresh, showError, t],
+  );
+
+  // While the sync key is unlocked, sync every few minutes on its own.
+  const autoSync = Boolean(sync?.remote && sync.unlocked);
+  useEffect(() => {
+    if (!autoSync) return;
+    const timer = window.setInterval(() => void runSync(true), AUTO_SYNC_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [autoSync, runSync]);
 
   const openAt = useCallback((path: string, line?: number) => {
     setGraph(false);
@@ -426,6 +477,24 @@ export function Workspace({ vault, onClose }: Props) {
       },
     },
     {
+      id: "sync",
+      label: t("sync.title"),
+      run: () => {
+        setDialog("sync");
+      },
+    },
+    ...(sync?.remote && sync.unlocked
+      ? [{ id: "sync-now", label: t("sync.now"), run: () => void runSync(false) }]
+      : []),
+    {
+      id: "ask",
+      label: t("ask.title"),
+      run: () => {
+        setFocus(false);
+        setRightTab("ask");
+      },
+    },
+    {
       id: "trash",
       label: t("side.trash"),
       run: () => {
@@ -440,6 +509,14 @@ export function Workspace({ vault, onClose }: Props) {
             label: prefs?.favourites.includes(open) ? t("favourites.remove") : t("favourites.add"),
             run: () => {
               favourite(open);
+            },
+          },
+          {
+            id: "board",
+            label: board ? t("board.close") : t("board.open"),
+            run: () => {
+              setGraph(false);
+              setBoard((b) => !b);
             },
           },
           {
@@ -522,6 +599,19 @@ export function Workspace({ vault, onClose }: Props) {
     { id: "close", label: t("vault.close"), run: onClose },
   ];
 
+  const syncText = !sync?.remote
+    ? t("sync.pillOff")
+    : syncing
+      ? t("sync.running")
+      : !sync.unlocked
+        ? t("sync.pillLocked")
+        : sync.lastSync
+          ? t("sync.pillSynced", {
+              time: new Date(sync.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            })
+          : t("sync.pillReady");
+  const syncTone = !sync?.remote ? "" : sync.unlocked ? " ok" : " warn";
+
   if (vaultLocked) {
     return (
       <div className="locked-vault">
@@ -551,6 +641,42 @@ export function Workspace({ vault, onClose }: Props) {
 
   return (
     <div className={`workspace${focus ? " focus" : ""}`}>
+      <header className="appbar" hidden={focus}>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <span className="brand-name">{PRODUCT_NAME}</span>
+          <span className="vault-name" title={vault.path}>
+            {vault.name}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="omnibox"
+          onClick={() => {
+            setPalette("commands");
+          }}
+        >
+          <span aria-hidden="true">⌕</span> {t("appbar.search")}
+          <kbd>Ctrl+K</kbd>
+        </button>
+        <div className="pills">
+          <button
+            type="button"
+            className={`pill${syncTone}`}
+            onClick={() => {
+              setDialog("sync");
+            }}
+          >
+            <span className="dot" aria-hidden="true" />
+            {syncText}
+          </button>
+          {hasKey && (
+            <button type="button" className="pill lock" onClick={lock}>
+              <span aria-hidden="true">🔒</span> {t("appbar.encrypted")}
+            </button>
+          )}
+        </div>
+      </header>
       {palette && (
         <CommandPalette
           start={palette}
@@ -602,6 +728,20 @@ export function Workspace({ vault, onClose }: Props) {
             });
           }}
           onError={showError}
+        />
+      )}
+      {dialog === "sync" && (
+        <SyncDialog
+          onClose={() => {
+            setDialog(null);
+          }}
+          onStatus={setSync}
+          onSynced={(report) => {
+            if (report.pulled > 0 || report.conflicts.length > 0) {
+              void refresh();
+              setOutside((n) => n + 1);
+            }
+          }}
         />
       )}
       {(dialog === "encryptNote" || dialog === "encryptVault") && (
@@ -832,14 +972,26 @@ export function Workspace({ vault, onClose }: Props) {
                 <button
                   key={m}
                   type="button"
-                  aria-pressed={mode === m}
+                  aria-pressed={!board && mode === m}
                   onClick={() => {
+                    setBoard(false);
                     setMode(m);
                   }}
                 >
                   {t(`editor.mode.${m}`)}
                 </button>
               ))}
+              {!isEncryptedNote(open) && (
+                <button
+                  type="button"
+                  aria-pressed={board}
+                  onClick={() => {
+                    setBoard(true);
+                  }}
+                >
+                  {t("board.mode")}
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -908,7 +1060,17 @@ export function Workspace({ vault, onClose }: Props) {
             )}
           </div>
         )}
-        {graph ? null : open ? (
+        {graph ? null : open && board && !isEncryptedNote(open) ? (
+          <BoardView
+            key={`${open}#${epoch}`}
+            path={open}
+            outside={outside}
+            onSaved={() => {
+              setRevision((n) => n + 1);
+            }}
+            onError={showError}
+          />
+        ) : open ? (
           <NoteEditor
             key={`${open}#${epoch}`}
             path={open}
@@ -932,13 +1094,19 @@ export function Workspace({ vault, onClose }: Props) {
           </div>
         )}
       </main>
-      {open && !focus && !graph && !isEncryptedNote(open) && (
-        <NotePanel
-          path={open}
+      {!focus && !graph && (
+        <RightPanel
+          path={open && !isEncryptedNote(open) ? open : null}
           revision={revision}
+          tab={rightTab}
+          onTab={setRightTab}
           onOpen={openAt}
           onJump={(line) => {
+            setBoard(false);
             setJump({ line, n: Date.now() });
+          }}
+          onSettings={() => {
+            setDialog("settings");
           }}
           onError={showError}
         />
