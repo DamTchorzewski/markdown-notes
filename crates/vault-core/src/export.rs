@@ -78,7 +78,10 @@ pub fn import_zip(vault: &Vault, source: &Path, folder: &str) -> Result<usize> {
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(zip_error)?;
         let Some(inner) = entry.enclosed_name() else {
-            return Err(VaultError::OutsideVault(entry.name().to_owned()));
+            let name = entry
+                .name()
+                .map_or_else(|_| format!("entry {i}"), std::borrow::Cow::into_owned);
+            return Err(VaultError::OutsideVault(name));
         };
         let parts: Vec<String> = inner
             .components()
