@@ -6,18 +6,20 @@ repository's files, so this is the owner's checklist; tick a line when it is don
 
 ## About
 
-| Field       | Value                                                                                                                                                                        |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Description | `Local-first Markdown notes for your own folder: live preview, wiki links and backlinks, full-text search, encryption. Tauri + Rust.`                                        |
-| Website     | the documentation (`https://github.com/DamTchorzewski/markdown-notes/tree/main/docs`) until a site exists                                                                    |
-| Topics      | `markdown`, `notes`, `note-taking`, `tauri`, `rust`, `react`, `typescript`, `codemirror`, `sqlite`, `local-first`, `obsidian`, `knowledge-base`, `desktop-app`, `encryption` |
-| Show        | Releases on, Packages and Deployments off                                                                                                                                    |
+Set on GitHub on 2026-12-15 (description and topics); the website is not set yet.
+
+| Field       | Value                                                                                                                                                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Description | `Notewright: local-first Markdown notes for your own folder: live preview, wiki links and backlinks, graph view, Kanban boards, E2E-encrypted Git sync and optional local AI search. Tauri + Rust.`                   |
+| Website     | the documentation (`https://github.com/DamTchorzewski/markdown-notes/tree/main/docs`) until a site exists                                                                                                             |
+| Topics      | `markdown`, `notes`, `note-taking`, `pkm`, `knowledge-base`, `knowledge-graph`, `local-first`, `encryption`, `tauri`, `rust`, `react`, `typescript`, `codemirror`, `sqlite`, `desktop-app`, `obsidian`, `open-source` |
+| Show        | Releases on, Packages and Deployments off                                                                                                                                                                             |
 
 ```bash
 gh repo edit DamTchorzewski/markdown-notes \
-  --description "Local-first Markdown notes for your own folder: live preview, wiki links and backlinks, full-text search, encryption. Tauri + Rust." \
+  --description "Notewright: local-first Markdown notes for your own folder: live preview, wiki links and backlinks, graph view, Kanban boards, E2E-encrypted Git sync and optional local AI search. Tauri + Rust." \
   --homepage "https://github.com/DamTchorzewski/markdown-notes/tree/main/docs" \
-  --add-topic markdown,notes,note-taking,tauri,rust,react,typescript,codemirror,sqlite,local-first,obsidian,knowledge-base,desktop-app,encryption
+  --add-topic markdown,notes,note-taking,pkm,knowledge-base,knowledge-graph,local-first,encryption,tauri,rust,react,typescript,codemirror,sqlite,desktop-app,obsidian,open-source
 ```
 
 ## Visibility
