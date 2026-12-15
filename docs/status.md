@@ -2,20 +2,20 @@
 
 What works, what waits and what is missing, milestone by milestone ([plan.md](plan.md)). As of 2026-12-15.
 
-| #   | Milestone                | State                                             |
-| --- | ------------------------ | ------------------------------------------------- |
-| M0  | bootstrap                | done                                              |
-| M1  | vault and notes          | done                                              |
-| M2  | index, search, links     | done                                              |
-| M3  | editor and navigation    | done                                              |
-| M4  | knowledge base           | done                                              |
-| M5  | media, export and vaults | done                                              |
-| M6  | encryption               | done                                              |
-| M7  | release `v1.0.0`         | workflow ready; waits for the owner's updater key |
-| M8  | graph 2.0 and board      | done                                              |
-| M9  | encrypted Git sync       | done (S3 / WebDAV later)                          |
-| M10 | local semantic search    | done (needs Ollama on the user's computer)        |
-| M11 | new look                 | done                                              |
+| #   | Milestone                | State                                               |
+| --- | ------------------------ | --------------------------------------------------- |
+| M0  | bootstrap                | done                                                |
+| M1  | vault and notes          | done                                                |
+| M2  | index, search, links     | done                                                |
+| M3  | editor and navigation    | done                                                |
+| M4  | knowledge base           | done                                                |
+| M5  | media, export and vaults | done                                                |
+| M6  | encryption               | done                                                |
+| M7  | release `v1.0.0`         | workflow ready; the updater key is set (2026-12-15) |
+| M8  | graph 2.0 and board      | done                                                |
+| M9  | encrypted Git sync       | done (S3 / WebDAV later)                            |
+| M10 | local semantic search    | done (needs Ollama on the user's computer)          |
+| M11 | new look                 | done                                                |
 
 ## Works
 
@@ -77,8 +77,6 @@ What works, what waits and what is missing, milestone by milestone ([plan.md](pl
 
 ## Waits for the owner
 
-- The updater key: generate it, add the two Actions secrets and put the public key into `tauri.conf.json`
-  ([deployment.md](deployment.md#the-updater-key-once-by-the-owner)). Without it no release can be built.
 - Optional OS code signing (Windows certificate, Apple Developer ID), [repository.md](repository.md).
 - GitHub settings and labels from [repository.md](repository.md).
 - For the optional features, on each user's computer: Ollama for "Ask your notes", an own Git repository for sync.

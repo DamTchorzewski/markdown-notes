@@ -60,7 +60,7 @@ General → Danger Zone → Change visibility → Public, and add the repository
 
 The release workflow is [release.yml](../.github/workflows/release.yml); the steps are in [deployment.md](deployment.md).
 
-- [ ] **Updater key pair** (required for auto-update): run `pnpm tauri signer generate -w ~/.tauri/markdown-notes.key`
+- [x] **Updater key pair** (required for auto-update; done on 2026-12-15): run `pnpm tauri signer generate -w ~/.tauri/markdown-notes.key`
       on your machine, keep the private key and its password in your password manager, then:
   - Settings → Secrets and variables → Actions → New repository secret: `TAURI_SIGNING_PRIVATE_KEY` (the content of
     the `.key` file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`;
