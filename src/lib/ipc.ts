@@ -16,6 +16,9 @@ export interface VaultPrefs {
   dailyTemplate: string | null;
   templatesFolder: string;
   inbox: string;
+  /** The Git remote the vault syncs with; null turns sync off. */
+  syncRemote: string | null;
+  syncBranch: string;
 }
 
 export interface AppPrefs {
@@ -26,6 +29,10 @@ export interface AppPrefs {
   lockOnSleep: boolean;
   quickCaptureShortcut: string;
   checkUpdates: boolean;
+  /** Local semantic search through Ollama; off by default. */
+  semanticEnabled: boolean;
+  semanticModel: string;
+  ollamaPort: number;
 }
 
 export interface Settings {
@@ -66,6 +73,8 @@ export const ERROR_KINDS = [
   "crypto",
   "wrongPassphrase",
   "locked",
+  "sync",
+  "semantic",
 ] as const;
 export type VaultErrorKind = (typeof ERROR_KINDS)[number];
 
@@ -282,3 +291,64 @@ export interface UpdateInfo {
 
 export const checkUpdate = () => invoke<UpdateInfo | null>("check_update");
 export const installUpdate = () => invoke<null>("install_update");
+
+// Encrypted Git sync (M9).
+
+export interface SyncStatus {
+  remote: string | null;
+  branch: string;
+  /** The sync passphrase was given in this session. */
+  unlocked: boolean;
+  gitAvailable: boolean;
+  lastSync: number | null;
+}
+
+export interface SyncReport {
+  pulled: number;
+  pushed: number;
+  conflicts: string[];
+  skipped: string[];
+}
+
+export const syncStatus = () => invoke<SyncStatus>("sync_status");
+export const syncConfigure = (remote: string | null, branch: string) =>
+  invoke<SyncStatus>("sync_configure", { remote, branch });
+export const syncUnlock = (passphrase: string) => invoke<SyncStatus>("sync_unlock", { passphrase });
+export const syncNow = () => invoke<SyncReport>("sync_now", { date: now().date });
+
+// Local semantic search (M10).
+
+export interface OllamaStatus {
+  running: boolean;
+  models: string[];
+  hasModel: boolean;
+}
+
+export interface SemanticStatus {
+  enabled: boolean;
+  model: string;
+  ollama: OllamaStatus;
+  notes: number;
+  total: number;
+  encryptedVault: boolean;
+}
+
+export interface SemanticHit {
+  path: string;
+  passage: string;
+  score: number;
+}
+
+export interface SemanticUpdate {
+  embedded: number;
+  removed: number;
+  notes: number;
+}
+
+/** Progress of a semantic update: `[done, total]`. */
+export const SEMANTIC_PROGRESS = "semantic://progress";
+
+export const semanticStatus = () => invoke<SemanticStatus>("semantic_status");
+export const semanticUpdate = () => invoke<SemanticUpdate>("semantic_update");
+export const semanticSearch = (query: string, limit = 10) => invoke<SemanticHit[]>("semantic_search", { query, limit });
+export const semanticClear = () => invoke<null>("semantic_clear");
