@@ -1,13 +1,15 @@
 //! Backups and imports: the whole vault to a `.zip`, and a `.zip` into a folder of the vault.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
 
 use zip::write::SimpleFileOptions;
 
+use crate::attachments;
 use crate::error::{Result, VaultError};
-use crate::vault::{Vault, join};
+use crate::vault::{Vault, file_name_of, free_name, join, split_extension};
 
 fn zip_error(error: zip::result::ZipError) -> VaultError {
     match error {
@@ -107,4 +109,86 @@ pub fn import_zip(vault: &Vault, source: &Path, folder: &str) -> Result<usize> {
         count += 1;
     }
     Ok(count)
+}
+
+/// The embeds of a note: `![alt](target)` and `![[target]]` / `![[target|size]]`, as (byte range, target).
+fn embeds(text: &str) -> Vec<(std::ops::Range<usize>, String)> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(start) = text[at..].find("![").map(|i| i + at) {
+        let rest = &text[start + 2..];
+        if let Some(inner) = rest.strip_prefix('[') {
+            if let Some(end) = inner.find("]]").filter(|&e| !inner[..e].contains('\n')) {
+                let target = inner[..end].split('|').next().unwrap_or("").trim().to_owned();
+                out.push((start..start + 2 + 1 + end + 2, target));
+                at = start + 5 + end;
+                continue;
+            }
+        } else if let Some(close) = rest.find("](").filter(|&c| !rest[..c].contains('\n')) {
+            let after = &rest[close + 2..];
+            if let Some(end) = after.find(')').filter(|&e| !after[..e].contains('\n')) {
+                let raw = after[..end].split_whitespace().next().unwrap_or("");
+                let target = raw.trim_matches(['<', '>']).replace("%20", " ");
+                let range_start = start + 2 + close + 2;
+                out.push((range_start..range_start + end, target));
+                at = range_start + end;
+                continue;
+            }
+        }
+        at = start + 2;
+    }
+    out
+}
+
+/// Saves a note's text to `dest` (a `.md` outside the vault) with the files it embeds copied into a folder next to
+/// it (`<name> files/`), and the links pointing there. Links to the web or to missing files stay as they are.
+/// Returns the number of files copied.
+pub fn note_with_attachments(vault: &Vault, note: &str, text: &str, dest: &Path) -> Result<usize> {
+    let stem = dest
+        .file_stem()
+        .map_or_else(|| "note".into(), |s| s.to_string_lossy().into_owned());
+    let folder_name = format!("{stem} files");
+    let folder = dest.parent().unwrap_or(Path::new(".")).join(&folder_name);
+    let mut copied: Vec<(String, String)> = Vec::new();
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0;
+    for (range, target) in embeds(text) {
+        let Some(rel) = attachments::find(vault, note, &target)? else {
+            continue;
+        };
+        let name = if let Some((_, name)) = copied.iter().find(|(r, _)| *r == rel) {
+            name.clone()
+        } else {
+            fs::create_dir_all(&folder)?;
+            let original = file_name_of(&rel);
+            let (stem, ext) = split_extension(original, true);
+            let name = free_name(&folder, stem, ext);
+            fs::copy(vault.resolve(&rel)?, folder.join(&name))?;
+            copied.push((rel.clone(), name.clone()));
+            name
+        };
+        let link = format!("{folder_name}/{name}").replace(' ', "%20");
+        out.push_str(&text[last..range.start]);
+        if text[range.clone()].starts_with("![[") {
+            let _ = write!(out, "![]({link})");
+        } else {
+            out.push_str(&link);
+        }
+        last = range.end;
+    }
+    out.push_str(&text[last..]);
+    fs::write(dest, out)?;
+    Ok(copied.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::embeds;
+
+    #[test]
+    fn finds_markdown_and_wiki_embeds() {
+        let text = "a ![x](assets/a%20b.png \"t\") b ![[c.png|200]] ![[d.png]] [not](e.png)";
+        let found: Vec<String> = embeds(text).into_iter().map(|(_, t)| t).collect();
+        assert_eq!(found, ["assets/a b.png", "c.png", "d.png"]);
+    }
 }

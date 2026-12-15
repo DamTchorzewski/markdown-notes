@@ -132,6 +132,25 @@ fn a_backup_zip_imports_back() {
     );
 }
 
+#[test]
+fn a_note_exports_with_its_images_next_to_it() {
+    let (dir, vault) = vault();
+    fs::create_dir_all(dir.path().join("assets")).unwrap();
+    fs::write(dir.path().join("assets/a b.png"), b"png").unwrap();
+    fs::write(dir.path().join("assets/c.png"), b"png2").unwrap();
+    let text = "![](../assets/a%20b.png) ![[c.png|100]] ![](https://example.com/x.png) ![](missing.png)";
+    fs::create_dir_all(dir.path().join("Notes")).unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let dest = out.path().join("Report.md");
+    let copied = export::note_with_attachments(&vault, "Notes/Report.md", text, &dest).unwrap();
+    assert_eq!(copied, 2);
+    assert_eq!(
+        fs::read_to_string(&dest).unwrap(),
+        "![](Report%20files/a%20b.png) ![](Report%20files/c.png) ![](https://example.com/x.png) ![](missing.png)"
+    );
+    assert_eq!(fs::read(out.path().join("Report files/c.png")).unwrap(), b"png2");
+}
+
 mod encryption {
     use vault_core::crypto::{self, Key};
     use vault_core::{EntryKind, VaultError};

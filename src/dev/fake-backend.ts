@@ -598,6 +598,10 @@ export function createFakeBackend() {
       snapshots.get(path)?.find((s) => s.takenMs === takenMs)?.text ?? fail("notFound", path),
     export_file: ({ name, extension }: { name: string; extension: string; content: string }) =>
       `/demo/Exports/${name}.${extension}`,
+    export_markdown: ({ name }: { note: string; name: string; content: string }): [string, number] => [
+      `/demo/Exports/${name}.md`,
+      0,
+    ],
     print_window: () => null,
     backup_vault: (): [string, number] => ["/demo/Notes-backup.zip", notes().length],
     import_zip: () => 0,

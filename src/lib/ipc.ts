@@ -242,6 +242,9 @@ export const saveAttachment = (note: string, name: string, dataBase64: string) =
 /** Asks where to save and writes the text there; null when the user cancels. */
 export const exportFile = (name: string, extension: string, content: string) =>
   invoke<string | null>("export_file", { name, extension, content });
+/** Asks where to save a note as `.md` and copies its embedded files next to it; [path, files] or null. */
+export const exportMarkdown = (note: string, name: string, content: string) =>
+  invoke<[string, number] | null>("export_markdown", { note, name, content });
 export const printWindow = () => invoke<null>("print_window");
 /** Asks for a .zip path and backs the vault up; [path, files] or null when cancelled. */
 export const backupVault = (includeHidden: boolean) =>

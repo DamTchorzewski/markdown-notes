@@ -16,6 +16,7 @@ import {
   encryptNote,
   encryptVault,
   exportFile,
+  exportMarkdown,
   getSettings,
   importZip,
   installUpdate,
@@ -220,8 +221,12 @@ export function Workspace({ vault, onClose }: Props) {
         await printWindow();
         return;
       }
-      const content = kind === "md" ? text : await noteToHtml(path, title, text);
-      const saved = await exportFile(title, kind, content);
+      if (kind === "md") {
+        const done = await exportMarkdown(path, title, text);
+        if (done) say(t(done[1] > 0 ? "export.savedWithFiles" : "export.saved", { path: done[0], count: done[1] }));
+        return;
+      }
+      const saved = await exportFile(title, kind, await noteToHtml(path, title, text));
       if (saved) say(t("export.saved", { path: saved }));
     });
   };

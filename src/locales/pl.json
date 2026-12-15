@@ -215,6 +215,7 @@
     "html": "Zapisz jako stronę (.html)",
     "pdf": "Drukuj lub zapisz jako PDF",
     "saved": "Zapisano w {{path}}",
+    "savedWithFiles": "Zapisano w {{path}} razem z załącznikami ({{count}})",
     "backup": "Kopia zapasowa wszystkich notatek (.zip)",
     "backedUp_one": "Kopia z {{count}} plikiem zapisana w {{path}}",
     "backedUp_few": "Kopia z {{count}} plikami zapisana w {{path}}",

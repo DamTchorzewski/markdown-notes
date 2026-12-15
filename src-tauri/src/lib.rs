@@ -79,6 +79,7 @@ pub fn run() {
             commands::list_snapshots,
             commands::read_snapshot,
             commands::export_file,
+            commands::export_markdown,
             commands::print_window,
             commands::backup_vault,
             commands::import_zip,
