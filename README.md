@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="docs/images/logo.svg" alt="" width="56" height="56">
-</p>
-
-<h1 align="center">Notewright</h1>
+<h1 align="center"><img src="docs/images/logo.svg" alt="" width="40" height="40" align="absmiddle"> Notewright</h1>
 
 <p align="center"><b>Local-first notes as plain Markdown files in a folder you own.</b><br>
 Live preview, wiki links and backlinks, full-text search, a map of links, a Kanban board and optional encryption, in a small desktop app for Windows, macOS and Linux.</p>
