@@ -91,6 +91,20 @@ fn rewrite_line(line: &str, old_key: &str, new_stem: &str, new_title: &str, chan
     out
 }
 
+/// Rewrites the links to every `(old note path, new note path)` of `moves`, by path and by title.
+pub fn rewrite_moves(text: &str, moves: &[(String, String)]) -> (String, usize) {
+    let mut text = text.to_owned();
+    let mut count = 0;
+    for (old_note, new_note) in moves {
+        for key in [link_key(old_note), link_key(note_title(file_name_of(old_note)))] {
+            let (next, n) = rewrite(&text, &key, new_note);
+            text = next;
+            count += n;
+        }
+    }
+    (text, count)
+}
+
 /// What a move will touch: for every note at or under `from`, the link keys that reach it now and the notes that
 /// link to it. Call before moving, while the index still knows the old places.
 pub fn plan_move(vault: &Vault, index: &Index, from: &str) -> Result<BTreeMap<String, Vec<String>>> {
@@ -147,17 +161,10 @@ pub fn apply_move(
         }
     }
     for (source, moves) in by_source {
-        let Ok(mut text) = vault.read_note(&source) else {
+        let Ok(text) = vault.read_note(&source) else {
             continue;
         };
-        let mut count = 0;
-        for (old_note, new_note) in &moves {
-            for key in [link_key(old_note), link_key(note_title(file_name_of(old_note)))] {
-                let (next, n) = rewrite(&text, &key, new_note);
-                text = next;
-                count += n;
-            }
-        }
+        let (text, count) = rewrite_moves(&text, &moves);
         if count > 0 {
             vault.write_note(&source, &text)?;
             changed.push(source);

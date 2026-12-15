@@ -11,6 +11,7 @@ pub mod index;
 pub mod links;
 pub mod markdown;
 pub mod names;
+pub mod pending_links;
 pub mod semantic;
 pub mod settings;
 pub mod snapshots;

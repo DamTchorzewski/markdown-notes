@@ -25,7 +25,9 @@
     "rename": "Rename {{name}}",
     "trash": "Move {{name}} to the trash",
     "trashed": "{{name}} was moved to the .trash folder of the vault.",
-    "empty": "This vault has no notes yet."
+    "empty": "This vault has no notes yet.",
+    "linksWaiting_one": "Links inside {{count}} locked note will be updated when you unlock it.",
+    "linksWaiting_other": "Links inside {{count}} locked notes will be updated when you unlock them."
   },
   "editor": {
     "label": "Text of {{title}}",

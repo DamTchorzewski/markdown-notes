@@ -17,14 +17,14 @@ describe("fake backend", () => {
     const backend = opened();
     expect(backend.create_note({ folder: "", title: null })).toBe("Untitled.md");
     expect(backend.create_note({ folder: "", title: null })).toBe("Untitled 1.md");
-    expect(backend.rename_entry({ path: "Untitled.md", newName: "Today" })).toBe("Today.md");
+    expect(backend.rename_entry({ path: "Untitled.md", newName: "Today" }).path).toBe("Today.md");
   });
 
   it("moves folders with their content and refuses a move into itself", () => {
     const backend = opened();
     expect(() => backend.move_entry({ path: "Projects", folder: "Projects/Archive" })).toThrow();
     backend.create_folder({ parent: "", name: "Later" });
-    expect(backend.move_entry({ path: "Projects", folder: "Later" })).toBe("Later/Projects");
+    expect(backend.move_entry({ path: "Projects", folder: "Later" }).path).toBe("Later/Projects");
     expect(backend.read_note({ path: "Later/Projects/Plan.md" })).toContain("# Plan");
   });
 
