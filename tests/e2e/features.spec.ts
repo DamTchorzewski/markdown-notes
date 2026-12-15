@@ -11,7 +11,7 @@ test("today's note is created once and opened again", async ({ page }) => {
   const name = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(entry(page, "Daily")).toBeVisible();
-  await page.getByRole("button", { name: "Today" }).click();
+  await page.getByRole("button", { name: "Daily note" }).click();
   await expect(tree(page).getByRole("button", { name, exact: true })).toHaveCount(1);
   errors.check();
 });
@@ -49,10 +49,10 @@ test("a note is locked with a password and unlocked again", async ({ page }) => 
   await page.keyboard.type("Lock now");
   await page.keyboard.press("Enter");
   await expect(page.getByText("This note is locked with a password.")).toBeVisible();
-  await page.getByLabel("Password").fill("wrong one");
+  await page.getByLabel("Password", { exact: true }).fill("wrong one");
   await page.getByRole("button", { name: "Unlock" }).click();
   await expect(page.getByRole("alert")).toContainText("That password is not right");
-  await page.getByLabel("Password").fill("correct horse");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse");
   await page.getByRole("button", { name: "Unlock" }).click();
   await expect(page.getByRole("textbox", { name: "Text of Welcome" })).toContainText("demo vault");
 });

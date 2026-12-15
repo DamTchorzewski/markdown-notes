@@ -12,7 +12,9 @@
     "close": "Close vault",
     "pickNote": "Pick a note on the left or start a new one.",
     "openWindow": "Open another notes folder in a new window",
-    "openRecentWindow": "Open {{name}} in a new window"
+    "openRecentWindow": "Open {{name}} in a new window",
+    "notes_one": "{{count}} note",
+    "notes_other": "{{count}} notes"
   },
   "tree": {
     "label": "Notes and folders",
@@ -53,7 +55,9 @@
     },
     "focus": "Focus",
     "tooLarge": "{{name}} is too large (over 25 MB).",
-    "slashHint": "/ for commands"
+    "slashHint": "/ for commands",
+    "breadcrumbs": "Where this note is",
+    "tags": "Tags of this note"
   },
   "errors": {
     "notFound": "It is not there any more: {{detail}}",
@@ -102,7 +106,8 @@
     "files": "Files",
     "search": "Search",
     "tags": "Tags",
-    "trash": "Trash"
+    "trash": "Trash",
+    "folders": "Folders"
   },
   "search": {
     "label": "Search notes",
@@ -142,7 +147,8 @@
       "graph": "Graph",
       "ask": "Ask"
     },
-    "noNote": "Open a note to see its links."
+    "noNote": "Open a note to see its links.",
+    "rightLabel": "Ask, map and links"
   },
   "palette": {
     "label": "Go to a note or run a command",
@@ -204,7 +210,8 @@
   },
   "daily": {
     "open": "Open today’s note",
-    "today": "Today"
+    "today": "Today",
+    "button": "Daily note"
   },
   "export": {
     "label": "Save as…",
@@ -344,5 +351,13 @@
     "add": "Add",
     "addCard": "Add a task",
     "added": "Task added to {{column}}."
+  },
+  "security": {
+    "label": "How this folder is protected",
+    "encrypted": "Encrypted vault",
+    "encryptedHint": "age · X25519 and scrypt · locks when idle",
+    "plain": "Plain Markdown files",
+    "plainHint": "Stored only on this computer",
+    "lockAll": "Lock with a password"
   }
 }

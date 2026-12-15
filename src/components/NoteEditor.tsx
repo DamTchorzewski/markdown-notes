@@ -24,7 +24,7 @@ import {
   unlockNote,
   writeNote,
 } from "../lib/ipc";
-import { lineOffset, textStats, type TextStats } from "../lib/markdown";
+import { lineOffset, parseTags, textStats, type TextStats } from "../lib/markdown";
 import { noteTitle } from "../lib/paths";
 import { editorBridge } from "../editor/bridge";
 import { Preview } from "./Preview";
@@ -235,7 +235,12 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
           ]),
           preview.current.of(
             mode === "live"
-              ? livePreview({ loadImage, copyLabel: tr("editor.copy"), copiedLabel: tr("editor.copied") })
+              ? livePreview({
+                  loadImage,
+                  copyLabel: tr("editor.copy"),
+                  copiedLabel: tr("editor.copied"),
+                  propertiesLabel: tr("panel.properties"),
+                })
               : [],
           ),
           EditorView.contentAttributes.of({
@@ -314,7 +319,12 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
     editor.dispatch({
       effects: preview.current.reconfigure(
         mode === "live"
-          ? livePreview({ loadImage, copyLabel: tr("editor.copy"), copiedLabel: tr("editor.copied") })
+          ? livePreview({
+              loadImage,
+              copyLabel: tr("editor.copy"),
+              copiedLabel: tr("editor.copied"),
+              propertiesLabel: tr("panel.properties"),
+            })
           : [],
       ),
     });
@@ -372,14 +382,31 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
   }, [jump, loaded]);
 
   const title = noteTitle(path);
+  const tags = text === null ? [] : parseTags(text);
   return (
     <section className={`editor mode-${mode}`} aria-label={title}>
+      <nav className="breadcrumbs" aria-label={tr("editor.breadcrumbs")}>
+        <ol>
+          {path.split("/").map((part, i, all) => (
+            <li key={`${i}-${part}`} aria-current={i === all.length - 1 ? "page" : undefined}>
+              {part}
+            </li>
+          ))}
+        </ol>
+      </nav>
       <header>
         <h1>{title}</h1>
         <span className="muted save-state" role="status">
           {tr(`editor.${state}`)}
         </span>
       </header>
+      {tags.length > 0 && (
+        <ul className="tag-chips" aria-label={tr("editor.tags")}>
+          {tags.map((tag) => (
+            <li key={tag}>#{tag}</li>
+          ))}
+        </ul>
+      )}
       {locked && text === null && (
         <form
           className="unlock stack"

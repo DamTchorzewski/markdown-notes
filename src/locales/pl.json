@@ -12,7 +12,11 @@
     "close": "Zamknij folder",
     "pickNote": "Wybierz notatkę po lewej albo zacznij nową.",
     "openWindow": "Otwórz inny folder z notatkami w nowym oknie",
-    "openRecentWindow": "Otwórz {{name}} w nowym oknie"
+    "openRecentWindow": "Otwórz {{name}} w nowym oknie",
+    "notes_one": "{{count}} notatka",
+    "notes_few": "{{count}} notatki",
+    "notes_many": "{{count}} notatek",
+    "notes_other": "{{count}} notatki"
   },
   "tree": {
     "label": "Notatki i foldery",
@@ -61,7 +65,9 @@
     },
     "focus": "Skupienie",
     "tooLarge": "{{name}} jest za duży (ponad 25 MB).",
-    "slashHint": "/ – polecenia"
+    "slashHint": "/ – polecenia",
+    "breadcrumbs": "Gdzie leży ta notatka",
+    "tags": "Tagi tej notatki"
   },
   "errors": {
     "notFound": "Tego już tu nie ma: {{detail}}",
@@ -110,7 +116,8 @@
     "files": "Pliki",
     "search": "Szukaj",
     "tags": "Tagi",
-    "trash": "Kosz"
+    "trash": "Kosz",
+    "folders": "Foldery"
   },
   "search": {
     "label": "Szukaj w notatkach",
@@ -156,7 +163,8 @@
       "graph": "Graf",
       "ask": "Zapytaj"
     },
-    "noNote": "Otwórz notatkę, aby zobaczyć jej linki."
+    "noNote": "Otwórz notatkę, aby zobaczyć jej linki.",
+    "rightLabel": "Pytania, mapa i linki"
   },
   "palette": {
     "label": "Przejdź do notatki lub wykonaj polecenie",
@@ -222,7 +230,8 @@
   },
   "daily": {
     "open": "Otwórz dzisiejszą notatkę",
-    "today": "Dziś"
+    "today": "Dziś",
+    "button": "Notatka dnia"
   },
   "export": {
     "label": "Zapisz jako…",
@@ -380,5 +389,13 @@
     "add": "Dodaj",
     "addCard": "Dodaj zadanie",
     "added": "Dodano zadanie do {{column}}."
+  },
+  "security": {
+    "label": "Jak chroniony jest ten folder",
+    "encrypted": "Zaszyfrowany folder",
+    "encryptedHint": "age · X25519 i scrypt · blokuje się sam",
+    "plain": "Zwykłe pliki Markdown",
+    "plainHint": "Zapisane tylko na tym komputerze",
+    "lockAll": "Zabezpiecz hasłem"
   }
 }

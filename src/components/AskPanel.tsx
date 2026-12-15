@@ -129,6 +129,7 @@ export function AskPanel({ revision, onOpen, onSettings }: Props) {
         }}
       >
         <input
+          id="ask-input"
           type="search"
           aria-label={t("ask.label")}
           placeholder={t("ask.placeholder")}

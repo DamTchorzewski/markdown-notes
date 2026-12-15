@@ -24,7 +24,7 @@ test("search finds notes with highlighted words and filters by tag", async ({ pa
 test("the note panel shows the outline, backlinks and mentions", async ({ page }) => {
   await openDemoVault(page);
   await entry(page, "Plan").click();
-  const panel = page.getByRole("complementary", { name: "About this note" });
+  const panel = page.getByRole("region", { name: "About this note" });
   await expect(panel.getByRole("button", { name: "Goals" })).toBeVisible();
   await expect(panel.getByRole("heading", { name: "1 link here" })).toBeVisible();
   await panel.getByRole("button", { name: /Welcome/ }).click();

@@ -47,7 +47,6 @@ import {
   type VaultInfo,
   type VaultPrefs,
 } from "../lib/ipc";
-import { savedTab, type RightTab } from "../lib/panels";
 import { isEncryptedNote, isWithin, nameOf, noteTitle, parentOf, rebase } from "../lib/paths";
 import { PRODUCT_NAME } from "../lib/product";
 import { BoardView } from "./BoardView";
@@ -76,6 +75,13 @@ const MODE_KEY = "markdown-notes.editor-mode";
 function savedMode(): EditorMode {
   const value = localStorage.getItem(MODE_KEY);
   return MODES.includes(value as EditorMode) ? (value as EditorMode) : "live";
+}
+
+function countNotes(node: TreeNode): number {
+  return (node.children ?? []).reduce(
+    (n, c) => n + (c.kind === "folder" ? countNotes(c) : c.kind === "note" || c.kind === "encrypted" ? 1 : 0),
+    0,
+  );
 }
 
 function folderPaths(node: TreeNode): string[] {
@@ -116,7 +122,6 @@ export function Workspace({ vault, onClose }: Props) {
   const [recent, setRecent] = useState<string[]>([]);
   /** The open note shown as a Kanban board of its tasks instead of the editor. */
   const [board, setBoard] = useState(false);
-  const [rightTab, setRightTab] = useState<RightTab>(savedTab);
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [syncing, setSyncing] = useState(false);
   const setMode = useCallback((next: EditorMode) => {
@@ -183,6 +188,7 @@ export function Workspace({ vault, onClose }: Props) {
   }, [refresh]);
 
   const folders = useMemo(() => (tree ? folderPaths(tree) : []), [tree]);
+  const noteCount = useMemo(() => (tree ? countNotes(tree) : 0), [tree]);
 
   const runSync = useCallback(
     async (quiet: boolean) => {
@@ -491,7 +497,9 @@ export function Workspace({ vault, onClose }: Props) {
       label: t("ask.title"),
       run: () => {
         setFocus(false);
-        setRightTab("ask");
+        window.setTimeout(() => {
+          document.getElementById("ask-input")?.focus();
+        }, 0);
       },
     },
     {
@@ -776,11 +784,17 @@ export function Workspace({ vault, onClose }: Props) {
         />
       )}
       <aside className="sidebar" hidden={focus}>
-        <header>
-          <h2 title={vault.path}>{vault.name}</h2>
+        <header className="vault-card">
+          <span className="vault-icon" aria-hidden="true">
+            ▤
+          </span>
+          <div className="vault-card-text">
+            <h2 title={vault.path}>{vault.name}</h2>
+            <span className="muted small">{t("vault.notes", { count: noteCount })}</span>
+          </div>
           <button
             type="button"
-            className="link"
+            className="icon"
             aria-label={t("settings.title")}
             title={t("settings.title")}
             onClick={() => {
@@ -789,14 +803,31 @@ export function Workspace({ vault, onClose }: Props) {
           >
             ⚙
           </button>
-          <button type="button" className="link" onClick={onClose}>
-            {t("vault.close")}
+          <button
+            type="button"
+            className="icon"
+            aria-label={t("vault.close")}
+            title={t("vault.close")}
+            onClick={onClose}
+          >
+            ⏏
           </button>
         </header>
-        <div className="toolbar">
-          <button type="button" id="new-note" onClick={() => void newNote()}>
-            {t("tree.newNote")}
+        <div className="toolbar main-actions">
+          <button type="button" id="new-note" className="action" onClick={() => void newNote()}>
+            <span aria-hidden="true">＋</span> {t("tree.newNote")}
           </button>
+          <button
+            type="button"
+            id="daily-note"
+            className="action"
+            title="Ctrl+Shift+D"
+            onClick={() => void dailyNote()}
+          >
+            <span aria-hidden="true">▦</span> {t("daily.button")}
+          </button>
+        </div>
+        <div className="toolbar small-actions">
           <button
             type="button"
             onClick={() => {
@@ -804,9 +835,6 @@ export function Workspace({ vault, onClose }: Props) {
             }}
           >
             {t("tree.newFolder")}
-          </button>
-          <button type="button" id="daily-note" title="Ctrl+Shift+D" onClick={() => void dailyNote()}>
-            {t("daily.today")}
           </button>
           <button
             type="button"
@@ -885,6 +913,7 @@ export function Workspace({ vault, onClose }: Props) {
             </ul>
           </nav>
         )}
+        {view === "files" && <h3 className="section-title">{t("side.folders")}</h3>}
         {view === "files" && tree && (
           <FileTree
             tree={tree}
@@ -923,11 +952,42 @@ export function Workspace({ vault, onClose }: Props) {
             }
           />
         )}
+        {view === "files" && (
+          <div className="side-tags">
+            <h3 className="section-title">{t("side.tags")}</h3>
+            <TagPane
+              revision={revision}
+              onPick={(tag) => {
+                setQuery((q) => ({ text: `tag:${tag}`, n: q.n + 1 }));
+                setView("search");
+              }}
+              onError={showError}
+            />
+          </div>
+        )}
         <footer>
-          <button type="button" className="link" onClick={lock} hidden={!hasKey}>
-            {t("crypto.lockNow")}
-          </button>
-          <button type="button" className="link" onClick={openOtherVault}>
+          <section className={`security-card${hasKey ? " locked" : ""}`} aria-label={t("security.label")}>
+            <div>
+              <strong>{hasKey ? t("security.encrypted") : t("security.plain")}</strong>
+              <span className="muted small">{hasKey ? t("security.encryptedHint") : t("security.plainHint")}</span>
+            </div>
+            {hasKey ? (
+              <button type="button" onClick={lock}>
+                <span aria-hidden="true">🔒</span> {t("crypto.lockNow")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDialogError(null);
+                  setDialog("encryptVault");
+                }}
+              >
+                {t("security.lockAll")}
+              </button>
+            )}
+          </section>
+          <button type="button" className="link small" onClick={openOtherVault}>
             {t("vault.openWindow")}
           </button>
         </footer>
@@ -994,25 +1054,33 @@ export function Workspace({ vault, onClose }: Props) {
                 </button>
               )}
             </div>
+            <span className="toolbar-gap" />
             <button
               type="button"
+              className="icon"
               aria-pressed={focus}
+              aria-label={t("editor.focus")}
+              title={`${t("editor.focus")} (Ctrl+.)`}
               onClick={() => {
                 setFocus((f) => !f);
               }}
             >
-              {t("editor.focus")}
+              ◎
             </button>
             <button
               type="button"
+              className="icon"
+              aria-label={t("palette.open")}
+              title={`${t("palette.open")} (Ctrl+P)`}
               onClick={() => {
                 setPalette("notes");
               }}
             >
-              {t("palette.open")}
+              ⇥
             </button>
             <button
               type="button"
+              className="icon"
               aria-pressed={prefs?.favourites.includes(open) ?? false}
               aria-label={t("favourites.title")}
               title={t("favourites.title")}
@@ -1024,11 +1092,14 @@ export function Workspace({ vault, onClose }: Props) {
             </button>
             <button
               type="button"
+              className="icon"
+              aria-label={t("history.open")}
+              title={t("history.open")}
               onClick={() => {
                 setDialog("history");
               }}
             >
-              {t("history.open")}
+              ↺
             </button>
             <select
               aria-label={t("export.label")}
@@ -1044,19 +1115,28 @@ export function Workspace({ vault, onClose }: Props) {
               <option value="pdf">{t("export.pdf")}</option>
             </select>
             {isEncryptedNote(open) ? (
-              <button type="button" onClick={decryptOpen}>
-                {t("crypto.decryptNote")}
+              <button
+                type="button"
+                className="icon"
+                aria-label={t("crypto.decryptNote")}
+                title={t("crypto.decryptNote")}
+                onClick={decryptOpen}
+              >
+                🔓
               </button>
             ) : (
               <button
                 type="button"
+                className="icon"
+                aria-label={t("crypto.encryptNote")}
+                title={t("crypto.encryptNote")}
                 onClick={() => {
                   setDialogError(null);
                   if (hasKey) encryptOpen(null);
                   else setDialog("encryptNote");
                 }}
               >
-                {t("crypto.encryptNote")}
+                🔒
               </button>
             )}
           </div>
@@ -1099,8 +1179,6 @@ export function Workspace({ vault, onClose }: Props) {
         <RightPanel
           path={open && !isEncryptedNote(open) ? open : null}
           revision={revision}
-          tab={rightTab}
-          onTab={setRightTab}
           onOpen={openAt}
           onJump={(line) => {
             setBoard(false);
