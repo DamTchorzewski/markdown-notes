@@ -52,7 +52,8 @@
       "source": "Source"
     },
     "focus": "Focus",
-    "tooLarge": "{{name}} is too large (over 25 MB)."
+    "tooLarge": "{{name}} is too large (over 25 MB).",
+    "slashHint": "/ for commands"
   },
   "errors": {
     "notFound": "It is not there any more: {{detail}}",
@@ -236,7 +237,9 @@
     "list": "Notes in the map",
     "noNeighbours": "This note has no links yet.",
     "localSummary_one": "{{title}} and {{count}} linked note",
-    "localSummary_other": "{{title}} and {{count}} linked notes"
+    "localSummary_other": "{{title}} and {{count}} linked notes",
+    "linksIn_one": "{{count}} link to it",
+    "linksIn_other": "{{count}} links to it"
   },
   "history": {
     "open": "Earlier versions",

@@ -696,6 +696,7 @@ export function Workspace({ vault, onClose }: Props) {
           }}
           onSaved={() => {
             vaultPrefs().then(setPrefs, showError);
+            setRevision((n) => n + 1);
           }}
           onError={showError}
         />

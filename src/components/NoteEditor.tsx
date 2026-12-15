@@ -431,6 +431,8 @@ export function NoteEditor({ path, mode, outside, jump, templates, onFollow, onS
         <span>{tr(stats.selected ? "editor.selectedWords" : "editor.words", { count: stats.words })}</span>
         <span>{tr("editor.characters", { count: stats.characters })}</span>
         <span>{tr("editor.reading", { count: stats.readingMinutes })}</span>
+        <span>{tr(`editor.mode.${mode}`)}</span>
+        {mode !== "source" && <span>{tr("editor.slashHint")}</span>}
       </footer>
     </section>
   );

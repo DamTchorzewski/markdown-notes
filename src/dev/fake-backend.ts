@@ -33,7 +33,7 @@ const SEED: Record<string, string | null> = {
   "Welcome.md": "# Welcome\n\nThis is a demo vault that lives in memory. Start with the [[Plan]].\n\n#demo\n",
   Projects: null,
   "Projects/Plan.md":
-    "---\ntags: [work]\n---\n# Plan\n\n## Goals\n\n- [ ] Write the first note\n- [ ] Say welcome back\n",
+    "---\ntags: [work]\n---\n# Plan\n\n## Goals\n\n- [ ] Write the first note\n- [ ] Say welcome back\n\n## Doing\n\n## Done\n\n- [x] Open the demo vault\n",
   "Projects/Archive": null,
 };
 
