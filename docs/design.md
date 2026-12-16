@@ -26,14 +26,14 @@ Both themes meet WCAG 2.2 AA contrast; axe checks them in CI (`tests/e2e/a11y.sp
 
 ## Layout
 
-- **App bar**: the name, the vault, a search-or-command box (Ctrl+K), the sync and lock pills.
+- **App bar**: the name, the vault (labelled "Vault:"), a search-or-command box (Ctrl+K), the sync and lock pills.
 - **Left**: a vault card (name, number of notes, settings, close), "New note" and "Daily note", the folder tree, the
   tags with counts, and a card that says in plain words how the folder is protected (encrypted with a lock button, or
   plain files with an offer to add a password).
 - **Middle**: the view switch (Live preview, Split, Source, Board) with small icon buttons for Focus, Go to, favourite,
   earlier versions, export and lock; breadcrumbs of the note's path, a large title, its tags as chips, the front
-  matter folded to one line, serif text with coral links; a status bar with words, characters, reading time and mode.
-- **Right**, stacked: ask your notes (local semantic search, off by default), the local map of the open note, then
+  matter folded to one line, serif text (a little larger than body text) with coral links; a status bar with words, characters, reading time and mode.
+- **Right**, stacked: ask your notes (local semantic search, off by default), the local map of the open note (a tall box, at least 22rem), then
   its properties, outline, backlinks and mentions.
 
 Every icon button has a text name for screen readers and a tooltip; user-facing text avoids technical words.
