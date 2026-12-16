@@ -28,7 +28,9 @@
     "test:e2e": "playwright test",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "changelog": "git-cliff --output CHANGELOG.md",
-    "prepare": "husky"
+    "prepare": "husky",
+    "readme:shots": "node scripts/readme-shots.mjs",
+    "readme:boards": "node scripts/readme-boards.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

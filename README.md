@@ -12,12 +12,10 @@ Live preview, wiki links and backlinks, full-text search, a map of links, a Kanb
   <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-c2553f?style=flat"></a>
 </p>
 
-<p align="center">
-  <img src="docs/images/hero.gif" alt="Notewright: writing a wiki link, moving a task on the board, the map of links and the command palette" width="860">
-</p>
+<p align="center"><img src="docs/images/boards/hero.png" alt="Notewright: folders and tags on the left, a travel note in the live preview in the middle, the graph, backlinks and outline on the right" width="100%"></p>
 
-> **Status:** feature-complete for most of `v1.0.0`, private until the release. What works and what is left is in
-> [docs/status.md](docs/status.md); the scope is in [docs/plan.md](docs/plan.md).
+> **Status:** `v1.0.1` is released. What works and what is left is in [docs/status.md](docs/status.md); the scope is
+> in [docs/plan.md](docs/plan.md).
 
 ## Features
 
@@ -40,9 +38,24 @@ Live preview, wiki links and backlinks, full-text search, a map of links, a Kanb
 - **Quick Capture**: Ctrl+Shift+N from anywhere appends a thought to your inbox note.
 - **Polish and English**, light and dark, keyboard first, tested for WCAG 2.2 AA.
 
-## About
+## Screenshots
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png"><img src="docs/images/screenshot-light.png" alt="Notewright: folders and tags on the left, a note with breadcrumbs and tags in the middle, ask, map and backlinks on the right" width="900"></picture></p>
+<p align="center"><img src="docs/images/hero.gif" alt="Notewright: writing a wiki link, moving a task on the board, the map of links and the command palette" width="100%"></p>
+
+<p align="center"><img src="docs/images/boards/board.png" alt="The Plan note as a board: Goals, Doing and Done columns built from its task lists" width="100%"></p>
+
+<p align="center"><img src="docs/images/boards/map.png" alt="The map of links: six notes and their wiki links, with folder and tag filters" width="100%"></p>
+
+<p align="center"><img src="docs/images/boards/split.png" alt="A note in the split view: Markdown source on the left, the preview on the right" width="100%"></p>
+
+<p align="center"><img src="docs/images/boards/palette.png" alt="The command palette finding notes by part of their name" width="100%"></p>
+
+<p align="center"><img src="docs/images/boards/sync.png" alt="Setting up encrypted sync through your own Git repository" width="100%"></p>
+
+The notes in the images are made up. `pnpm readme:shots` fills the browser build's demo vault and takes the
+screenshots (run `pnpm build && pnpm preview` first); `pnpm readme:boards` frames them.
+
+## About
 
 Notewright keeps every note as a `.md` file in an ordinary folder (a _vault_), readable by any editor and by
 Obsidian. The app adds what plain files lack, from an index it can always rebuild from those files: search, backlinks,
@@ -147,7 +160,7 @@ See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md). Issues labelled `good fi
 
 ---
 
-<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a></p>
+<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a><a href="https://github.com/DamTchorzewski/markdown-notes/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/release-dark.svg"><img src="docs/images/damreboot/release-light.svg" alt="MIT licence and the latest release" height="36"></picture></a></p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/engineered-dark.svg"><img src="docs/images/damreboot/engineered-light.svg" alt="" height="33" align="middle"></picture> Engineered by <b>Damian Chabracki</b> (DamReboot IT)
