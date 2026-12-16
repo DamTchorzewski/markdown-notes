@@ -321,7 +321,8 @@
   },
   "appbar": {
     "search": "Szukaj lub wykonaj polecenie",
-    "encrypted": "Sejf zaszyfrowany"
+    "encrypted": "Sejf zaszyfrowany",
+    "vault": "Sejf"
   },
   "sync": {
     "title": "Synchronizacja przez Twoje repozytorium Git",

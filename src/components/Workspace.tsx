@@ -654,7 +654,7 @@ export function Workspace({ vault, onClose }: Props) {
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">{PRODUCT_NAME}</span>
           <span className="vault-name" title={vault.path}>
-            {vault.name}
+            <span className="vault-label">{t("appbar.vault")}:</span> {vault.name}
           </span>
         </div>
         <button

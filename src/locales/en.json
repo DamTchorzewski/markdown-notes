@@ -287,7 +287,8 @@
   },
   "appbar": {
     "search": "Search or run a command",
-    "encrypted": "Vault encrypted"
+    "encrypted": "Vault encrypted",
+    "vault": "Vault"
   },
   "sync": {
     "title": "Sync through your Git repository",

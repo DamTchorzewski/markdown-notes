@@ -1266,6 +1266,11 @@ a,
   white-space: nowrap;
 }
 
+.vault-label {
+  margin-inline-end: 0.25rem;
+  opacity: 0.8;
+}
+
 .omnibox {
   display: flex;
   flex: 0 1 30rem;
@@ -1352,7 +1357,7 @@ a,
 .markdown-body,
 .preview {
   font-family: var(--serif);
-  font-size: 1.075rem;
+  font-size: 1.175rem;
   line-height: 1.7;
 }
 
@@ -1933,7 +1938,7 @@ button.icon:hover {
 }
 
 .graph-section .local-graph {
-  min-height: 16rem;
+  min-height: 22rem;
 }
 
 .note-section {
