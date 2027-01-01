@@ -72,8 +72,8 @@ importers:
         specifier: ^18.0.3
         version: 18.0.3(@types/react@19.3.4)(i18next@27.2.12(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
       sigma:
-        specifier: ^3.0.3
-        version: 3.0.3(graphology-types@0.24.8)
+        specifier: ^4.1.4
+        version: 4.1.4(graphology-types@0.24.8)
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.14.1
@@ -2130,8 +2130,8 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
-  sigma@3.0.3:
-    resolution: {integrity: sha512-5H0zFlx6/NTQpqBg4Rm569ZOpnBOXMaS25UQThIWMU3XyzI5AhmorK/gnl87BvJBLhQd0tW4C0LIp3enWzMoNw==}
+  sigma@4.1.4:
+    resolution: {integrity: sha512-le9Fs7/RqnHW+zk8Oa8MY4RQiH7NLDxxgVFdEjo6fjuuZhHtW4f3CAybs1cU8kHI+8yZ0EcS1FCd7cPu2R8EdA==}
 
   signal-exit@4.1.0:
     resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
@@ -4545,7 +4545,7 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
-  sigma@3.0.3(graphology-types@0.24.8):
+  sigma@4.1.4(graphology-types@0.24.8):
     dependencies:
       events: 3.3.0
       graphology-utils: 2.5.2(graphology-types@0.24.8)
